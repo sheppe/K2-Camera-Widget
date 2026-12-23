@@ -27,8 +27,7 @@
     "Category": "Graphics"
   },
   "KPackageStructure": "Plasma/Applet",
-  "X-Plasma-API": "declarativeappletscript",
-  "X-Plasma-MainScript": "ui/main.qml"
+  "X-Plasma-API-Minimum-Version": "6.0"
 }
 ```
 
