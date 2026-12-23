@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>K2 Camera</title>
+<script src="qrc:/qtwebchannel/qwebchannel.js" onerror="window.__qwcMissing = true"></script>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; overflow: hidden; background: #0c0e10; color: #e8ecef;
+               font-family: ui-sans-serif, system-ui, sans-serif; }
+  #camera { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
+  .controls { position: absolute; top: 10px; right: 10px; display: flex; gap: 8px; z-index: 3; align-items: center; }
+  .panel { position: absolute; z-index: 4; background: rgba(15, 19, 22, .94);
+           border: 1px solid rgba(255, 255, 255, .12); border-radius: 10px; padding: 14px; }
+  #settingsPanel { top: 10px; left: 10px; width: 260px; }
+  #settingsPanel label { display: block; font-size: 12px; margin: 8px 0 4px; color: #9fb2bd; }
+  #settingsPanel input, #settingsPanel select { width: 100%; color: inherit; background: rgba(255,255,255,.08);
+      border: 1px solid rgba(255,255,255,.2); border-radius: 6px; padding: 5px 7px; }
+  #debug { left: 10px; right: 10px; bottom: 34px; max-height: 35vh; overflow: auto; margin: 0;
+           font: 11px/1.45 ui-monospace, monospace; white-space: pre-wrap; }
+  #status { position: absolute; left: 10px; bottom: 10px; z-index: 3; font-size: 12px; color: #9fb2bd; }
+  #status[data-state="live"] { color: #58dfa0; }
+  #status[data-state="error"], #status[data-state="offline"] { color: #ff7373; }
+  #status[data-state="stalled"], #status[data-state="reconnecting"], #status[data-state="connecting"] { color: #ffbd59; }
+  button { padding: 7px 11px; border: 1px solid rgba(255, 255, 255, .2); border-radius: 8px;
+           background: rgba(255, 255, 255, .08); color: inherit; cursor: pointer; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<video id="camera" autoplay muted playsinline></video>
+
+<div class="controls">
+  <button id="settingsToggle" type="button">Settings</button>
+  <button id="debugToggle" type="button">Debug</button>
+  <button id="reconnect" type="button">Reconnect</button>
+  <label><input type="checkbox" id="toggle"> Camera</label>
+</div>
+
+<div id="settingsPanel" class="panel" hidden>
+  <label for="hostField">Printer IP address</label>
+  <input id="hostField" type="text" placeholder="192.168.1.50">
+  <label for="modeField">Connection mode</label>
+  <select id="modeField">
+    <option value="auto">Auto detect</option>
+    <option value="legacy">Legacy (port 8000)</option>
+    <option value="token">Token (newer firmware)</option>
+  </select>
+  <label><input id="autoReconnectField" type="checkbox" checked> Auto-reconnect on stall/drop</label>
+  <label for="fitField">Video fit</label>
+  <select id="fitField">
+    <option value="contain">Contain (letterbox)</option>
+    <option value="cover">Cover (fill)</option>
+  </select>
+</div>
+
+<pre id="debug" hidden></pre>
+<div id="status" data-state="idle">off</div>
+
+<script type="module" src="app.mjs"></script>
+</body>
+</html>
