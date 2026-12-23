@@ -23,7 +23,7 @@ jobs:
         run: |
           pacman -Syu --noconfirm --needed \
             plasma-workspace qt6-declarative qt6-webengine qt6-webchannel \
-            kpackage kirigami nodejs python3 git
+            kpackage kirigami nodejs python3 git zip
       - uses: actions/checkout@v4
       - name: Build single-file viewer
         run: ./scripts/sync-viewer.sh
@@ -34,5 +34,5 @@ jobs:
                  src/plasmoid/contents/config/configGeneral.qml
       - name: Package check
         run: |
-          kpackagetool6 --type Plasma/Applet --pack src/plasmoid
-          ls -la *.plasmoid
+          (cd src/plasmoid && zip -r ../../com.github.k2camerawidget.plasmoid metadata.json contents)
+          unzip -l com.github.k2camerawidget.plasmoid
