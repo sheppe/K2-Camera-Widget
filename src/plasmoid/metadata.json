@@ -1,0 +1,19 @@
+{
+  "KPlugin": {
+    "Name": "K2 Camera Widget",
+    "Description": "Live view of a Creality K2-series printer camera with an on/off toggle",
+    "Icon": "camera-web",
+    "Authors": [
+      {
+        "Name": "K2 Camera Widget contributors"
+      }
+    ],
+    "Id": "com.github.k2camerawidget",
+    "Version": "0.1.0",
+    "License": "MIT",
+    "Category": "Graphics"
+  },
+  "KPackageStructure": "Plasma/Applet",
+  "X-Plasma-API": "declarativeappletscript",
+  "X-Plasma-MainScript": "ui/main.qml"
+}
