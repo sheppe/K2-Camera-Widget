@@ -4,6 +4,7 @@ node_modules/
 # Plasmoid packaging artifacts
 *.plasmoid
 build/
+src/plasmoid/contents/ui/viewer.html
 
 # Editors / OS
 .idea/
