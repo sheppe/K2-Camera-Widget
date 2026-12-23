@@ -63,7 +63,7 @@ jobs:
         run: |
           pacman -Syu --noconfirm --needed \
             plasma-workspace qt6-declarative qt6-webengine qt6-webchannel \
-            kpackage kirigami nodejs python3 git
+            kpackage kirigami nodejs python3 git zip
       - uses: actions/checkout@v4
       - name: Build single-file viewer
         run: ./scripts/sync-viewer.sh
@@ -74,8 +74,8 @@ jobs:
                  src/plasmoid/contents/config/configGeneral.qml
       - name: Package check
         run: |
-          kpackagetool6 --type Plasma/Applet --pack src/plasmoid
-          ls -la *.plasmoid
+          (cd src/plasmoid && zip -r ../../com.github.k2camerawidget.plasmoid metadata.json contents)
+          unzip -l com.github.k2camerawidget.plasmoid
 ```
 
 ### File 2: `scripts/install.sh`
@@ -136,11 +136,11 @@ Make it executable: `chmod +x scripts/install.sh`
 cd ~/projects/K2-Camera-Widget
 node --test tests/
 ./scripts/sync-viewer.sh
-kpackagetool6 --type Plasma/Applet --pack src/plasmoid
+(cd src/plasmoid && zip -r ../../com.github.k2camerawidget.plasmoid metadata.json contents)
 ls -la *.plasmoid
 ```
 
-Expected: tests green; a `.plasmoid` package file exists in the repo root.
+Expected: tests green; a `.plasmoid` package file exists in the repo root with `metadata.json` at the archive root (verify with `unzip -l`). Note: `kpackagetool6 --pack` no longer exists in kpackage 6.33+ — packaging is a plain zip of the package directory.
 
 **B2 — Commit everything and tag**
 
