@@ -30,6 +30,12 @@ const MAX_BACKOFF_MS = 30000;
 const MAX_PREMEDIA_ATTEMPTS = 3;
 const STATS_INTERVAL_MS = 2000;
 
+// Terminal (non-transient) failures — misconfiguration the user must fix.
+// Connectivity failures (printer off/unreachable) are NOT terminal: the
+// viewer shows 'offline' and keeps retrying on backoff so it self-heals
+// when the printer returns.
+class K2TerminalError extends Error {}
+
 export class K2CameraClient extends EventTarget {
   constructor({ host = '', mode = 'auto' } = {}) {
     super();
@@ -37,7 +43,7 @@ export class K2CameraClient extends EventTarget {
     this.mode = mode; // 'auto' | 'legacy' | 'token'
     this.video = null; // <video> element, assigned by the host UI
     this.shouldReconnect = () => true;
-    this.state = 'idle'; // idle|connecting|live|stalled|reconnecting|error
+    this.state = 'idle'; // idle|connecting|live|stalled|reconnecting|offline|error
     this.attempt = 0;
     this.pc = null;
     this.statsTimer = null;
@@ -103,7 +109,7 @@ export class K2CameraClient extends EventTarget {
       const codecs = (typeof RTCRtpReceiver.getCapabilities === 'function'
         ? RTCRtpReceiver.getCapabilities('video')?.codecs : null) ?? [];
       const h264 = codecs.filter(c => c.mimeType.toLowerCase() === 'video/h264');
-      if (!h264.length) throw new Error('camera: no H.264 WebRTC decoder in this browser');
+      if (!h264.length) throw new K2TerminalError('camera: no H.264 WebRTC decoder in this browser');
       if (typeof transceiver.setCodecPreferences === 'function') transceiver.setCodecPreferences(h264);
 
       await pc.setLocalDescription(await pc.createOffer());
@@ -112,7 +118,7 @@ export class K2CameraClient extends EventTarget {
 
       const encrypted = session.features.includes('videoInfo.videoEncryption');
       if (encrypted && !session.token) {
-        throw new Error('camera: firmware requires a video token but the printer sent none');
+        throw new K2TerminalError('camera: firmware requires a video token but the printer sent none');
       }
       const body = encodeOffer(
         prepareOffer(pc.localDescription.sdp),
@@ -124,6 +130,7 @@ export class K2CameraClient extends EventTarget {
 
       let answer = null;
       let lastError = null;
+      let sawHttpResponse = false;
       for (const url of urls) {
         try {
           const response = await fetch(url, {
@@ -131,6 +138,7 @@ export class K2CameraClient extends EventTarget {
             headers: { 'Content-Type': 'plain/text' },
             body,
           });
+          sawHttpResponse = true;
           const text = (await response.text()).trim();
           if (!response.ok) throw new Error(`HTTP ${response.status}: ${text.slice(0, 120)}`);
           answer = decodeAnswer(text);
@@ -139,7 +147,10 @@ export class K2CameraClient extends EventTarget {
           lastError = error;
         }
       }
-      if (!answer) throw new Error(`camera: signalling failed — ${lastError?.message ?? 'no response'}`);
+      if (!answer) {
+        const message = `camera: signalling failed — ${lastError?.message ?? 'no response'}`;
+        throw sawHttpResponse ? new K2TerminalError(message) : new Error(message);
+      }
       if (myAttempt !== this.attempt) return;
 
       await pc.setRemoteDescription(new RTCSessionDescription(answer));
@@ -148,7 +159,12 @@ export class K2CameraClient extends EventTarget {
     } catch (error) {
       if (myAttempt !== this.attempt) return;
       this._teardown();
-      this.setState('error', error.message);
+      if (error instanceof K2TerminalError) {
+        this.setState('error', error.message);
+        return; // terminal: user must act (change settings); no auto-retry
+      }
+      this.reconnects += 1;
+      this.setState('offline', error.message);
       this._scheduleReconnect(myAttempt);
     }
   }
@@ -171,7 +187,11 @@ export class K2CameraClient extends EventTarget {
     if (pc.connectionState === 'failed' || pc.connectionState === 'disconnected') {
       if (this.state === 'live' || this.state === 'connecting') {
         this.reconnects += 1;
-        this.setState('reconnecting', `connection ${pc.connectionState}`);
+        if (this.everLive) {
+          this.setState('reconnecting', `connection ${pc.connectionState}`);
+        } else {
+          this.setState('offline', `connection ${pc.connectionState} before media`);
+        }
         this._teardown();
         this._scheduleReconnect(myAttempt);
       }
@@ -420,7 +440,8 @@ debugToggle.addEventListener('click', () => { debugBox.hidden = !debugBox.hidden
 setInterval(() => {
   if (client.state === 'live') {
     const s = client.getStatus();
-    setStatus('live', `${(s.bytesRate / 1024).toFixed(0)} KB/s · reconnects ${s.reconnects}`);
+    const age = s.lastFrameAge >= 0 ? `${(s.lastFrameAge / 1000).toFixed(1)}s` : '—';
+    setStatus('live', `${(s.bytesRate / 1024).toFixed(0)} KB/s · age ${age} · reconnects ${s.reconnects}`);
   }
 }, 2000);
 

@@ -45,7 +45,7 @@ Creality Print's camera is widely reported to lock up mid-print (frozen frame or
 - **R2 — Connection-state watchdog.** `connectionState` reaching `failed`/`disconnected` while active → teardown → reconnect.
 - **R3 — Fresh session per connect.** Every (re)connect creates a brand-new `RTCPeerConnection` and, on token-era firmware, requests a **fresh video token**. Wedged sessions are never renegotiated.
 - **R4 — Backoff with jitter.** Reconnects wait 1 s → 2 s → 4 s … capped at 30 s, ±25 % jitter, reset after 30 s of healthy frames. No reconnect storms.
-- **R5 — Pre-media failure cap.** Three consecutive attempts that never deliver a single frame → terminal error state with actionable text ("try Connection mode = Token"), not an infinite loop.
+- **R5 — Pre-media failure cap (the wedge).** Three consecutive attempts where the printer ANSWERS but never delivers a frame (the negotiated-but-no-media wedge) → terminal error state with actionable text ("try Connection mode = Token"). Unreachable printers are different: connectivity failures show an `offline` state and keep retrying on capped backoff — the widget self-heals when the printer returns.
 - **R6 — One session at a time.** A new connect tears down the previous session first (attempt-counter guards cancel stale async work).
 - **R7 — OFF means fully off.** Toggle off: peer connection closed, token socket closed, watchdogs stopped, video released. The printer-side service logs "Disconnect with browser... Stop streaming" when done correctly.
 - **R8 — Observability.** The viewer status line shows state, byte rate, reconnect count, and last-frame age — so any future firmware curveball is diagnosable instead of mysterious.
