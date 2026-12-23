@@ -114,7 +114,8 @@ debugToggle.addEventListener('click', () => { debugBox.hidden = !debugBox.hidden
 setInterval(() => {
   if (client.state === 'live') {
     const s = client.getStatus();
-    setStatus('live', `${(s.bytesRate / 1024).toFixed(0)} KB/s · reconnects ${s.reconnects}`);
+    const age = s.lastFrameAge >= 0 ? `${(s.lastFrameAge / 1000).toFixed(1)}s` : '—';
+    setStatus('live', `${(s.bytesRate / 1024).toFixed(0)} KB/s · age ${age} · reconnects ${s.reconnects}`);
   }
 }, 2000);
 
