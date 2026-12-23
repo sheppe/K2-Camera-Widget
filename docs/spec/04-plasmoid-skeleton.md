@@ -26,6 +26,7 @@
     "License": "MIT",
     "Category": "Graphics"
   },
+  "KPackageStructure": "Plasma/Applet",
   "X-Plasma-API": "declarativeappletscript",
   "X-Plasma-MainScript": "ui/main.qml"
 }
