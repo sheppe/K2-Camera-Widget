@@ -284,7 +284,9 @@ export class K2CameraClient extends EventTarget {
       this.setState('idle');
       return;
     }
-    this.setState('reconnecting');
+    if (this.state !== 'offline') {
+      this.setState('reconnecting');
+    }
     const delay = Math.min(this.backoff, MAX_BACKOFF_MS) * (0.75 + Math.random() * 0.5);
     this.backoff = Math.min(this.backoff * 2, MAX_BACKOFF_MS);
     setTimeout(() => { if (myAttempt === this.attempt) this._runConnect(myAttempt); }, delay);

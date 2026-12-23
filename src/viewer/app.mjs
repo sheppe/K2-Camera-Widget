@@ -13,8 +13,10 @@ const hostField = $('hostField');
 const modeField = $('modeField');
 const fitField = $('fitField');
 const autoReconnectField = $('autoReconnectField');
+const placeholder = $('placeholder');
 
 const STORAGE_KEY = 'k2camerawidget.config';
+const ACTIVE_STATES = ['connecting', 'live', 'stalled', 'reconnecting', 'offline'];
 
 const client = new K2CameraClient({ host: '', mode: 'auto' });
 client.video = video;
@@ -63,17 +65,51 @@ function syncForm() {
   video.style.objectFit = config.videoFit;
 }
 
-function setStatus(text, detail = '') {
-  statusLine.textContent = detail ? `${text} — ${detail}` : text;
-  statusLine.dataset.state = text;
+const STATE_TEXT = {
+  idle: 'off',
+  connecting: 'connecting…',
+  live: 'live',
+  stalled: 'stalled',
+  reconnecting: 'reconnecting…',
+  offline: 'printer offline',
+  error: 'error',
+};
+
+function friendlyDetail(detail) {
+  const text = String(detail || '').replace(/^camera:\s*/, '');
+  if (/failed to fetch|networkerror|load failed|timed out/i.test(text)) {
+    return 'printer not responding — check it is powered on and the IP is correct';
+  }
+  if (/token error|HTTP 40[13]/i.test(text)) {
+    return 'printer rejected the token — try Connection mode = Token';
+  }
+  if (/requires a video token/i.test(text)) {
+    return 'firmware needs a token — try Connection mode = Token';
+  }
+  if (/no video after|no media/i.test(text)) {
+    return 'no video — check the printer, then try Connection mode = Token';
+  }
+  if (/H\.264/i.test(text)) {
+    return 'no H.264 decoder available in this viewer';
+  }
+  return text;
+}
+
+function setStatus(state, detail = '') {
+  const label = STATE_TEXT[state] || state;
+  statusLine.textContent = detail ? `${label} — ${detail}` : label;
+  statusLine.dataset.state = state;
 }
 
 client.addEventListener('state', event => {
   const { state, detail } = event.detail;
-  setStatus(state, detail || '');
-  if (state === 'live') { toggle.checked = true; }
-  else if (state === 'idle') { toggle.checked = false; }
-  logLine(`state: ${state}${detail ? ` (${detail})` : ''}`);
+  const rawDetail = detail || '';
+  const shownDetail = friendlyDetail(rawDetail);
+  setStatus(state, shownDetail);
+  window.k2bridge?.viewerState(state, shownDetail);
+  toggle.checked = ACTIVE_STATES.includes(state);
+  placeholder.hidden = state !== 'idle';
+  logLine(`state: ${state}${rawDetail ? ` (${rawDetail})` : ''}`);
 });
 
 toggle.addEventListener('change', () => {
@@ -83,8 +119,8 @@ toggle.addEventListener('change', () => {
 function start() {
   if (!config.host) {
     settingsPanel.hidden = false;
-    setStatus('error', 'set the printer IP first');
-    window.k2bridge?.viewerState('error', 'set the printer IP via widget settings');
+    setStatus('error', 'Set the printer IP in Configure (right-click the widget)');
+    window.k2bridge?.viewerState('error', 'Set the printer IP in Configure (right-click the widget)');
     toggle.checked = false;
     return;
   }
@@ -98,7 +134,11 @@ function stop() {
 }
 
 reconnectBtn.addEventListener('click', () => {
-  if (!config.host) return;
+  if (!config.host) {
+    settingsPanel.hidden = false;
+    setStatus('error', 'Set the printer IP first');
+    return;
+  }
   client.host = config.host;
   client.mode = config.mode;
   client.connect();
@@ -133,11 +173,14 @@ async function initBridge() {
     new QWebChannel(window.qt.webChannelTransport, channel => {
       const bridge = channel.objects.k2bridge;
       if (!bridge) return resolve();
-      bridge.toggleRequested.connect(on => { if (on) window.k2.connect(); else window.k2.disconnect(); });
+      document.body.classList.add('embedded');
+      bridge.toggleRequested.connect(on => { if (on) start(); else stop(); });
       bridge.configChanged.connect(next => {
         const oldHost = config.host;
+        const oldMode = config.mode;
         applyConfig(next, { persist: false });
-        if (oldHost !== config.host && client.state !== 'idle') window.k2.connect();
+        const active = ACTIVE_STATES.includes(client.state);
+        if (active && (oldHost !== config.host || oldMode !== config.mode)) window.k2.connect();
       });
       bridge.viewerReady();
       resolve();
