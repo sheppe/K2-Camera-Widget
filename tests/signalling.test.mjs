@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   encodeOffer, decodeAnswer, prepareOffer,
-  makeCandidatesNumeric, filterCrealitySdp, buildSignallingUrls,
+  makeCandidatesNumeric, filterCrealitySdp, buildSignallingUrls, sanitizeAnswerSdp,
 } from '../src/viewer/signalling.mjs';
 import { parseFeatures, extractVideoToken, requestVideoToken } from '../src/viewer/telemetry.mjs';
 
@@ -92,6 +92,28 @@ test('filterCrealitySdp keeps only the last dynamic H.264 payload and shared att
 test('filterCrealitySdp falls back to original SDP when no dynamic H264 exists', () => {
   const sdp = ['v=0', 'm=video 9 UDP/TLS/RTP/SAVPF 96', 'a=rtpmap:96 VP8/90000'].join('\r\n');
   assert.equal(filterCrealitySdp(sdp), sdp);
+});
+
+test('sanitizeAnswerSdp drops TCP candidates (active and passive), keeps UDP', () => {
+  const sdp = [
+    'v=0',
+    'a=candidate:1 1 UDP 2015363327 192.168.86.58 42727 typ host',
+    'a=candidate:2 1 TCP 1015021823 192.168.86.58 0 typ host tcptype active',
+    'a=candidate:3 1 TCP 1010827519 192.168.86.58 59261 typ host tcptype passive',
+    'a=ice-ufrag:keepme',
+  ].join('\r\n');
+  const { sdp: out, dropped } = sanitizeAnswerSdp(sdp);
+  assert.equal(dropped, 2);
+  assert.ok(out.includes('a=candidate:1 1 UDP'));
+  assert.ok(!out.includes('TCP'));
+  assert.ok(out.includes('a=ice-ufrag:keepme'));
+});
+
+test('sanitizeAnswerSdp leaves an answer without TCP candidates untouched', () => {
+  const sdp = ['v=0', 'a=candidate:1 1 UDP 2015363327 192.168.86.58 42727 typ host'].join('\r\n');
+  const { sdp: out, dropped } = sanitizeAnswerSdp(sdp);
+  assert.equal(dropped, 0);
+  assert.equal(out, sdp);
 });
 
 test('parseFeatures returns array or empty', () => {

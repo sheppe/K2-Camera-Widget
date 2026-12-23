@@ -20,6 +20,7 @@
 //   * hard cap: 3 consecutive pre-media failures -> terminal error state
 import {
   encodeOffer, decodeAnswer, prepareOffer, buildSignallingUrls, formatHost,
+  sanitizeAnswerSdp,
 } from './signalling.mjs';
 import { requestVideoToken } from './telemetry.mjs';
 
@@ -153,7 +154,11 @@ export class K2CameraClient extends EventTarget {
       }
       if (myAttempt !== this.attempt) return;
 
-      await pc.setRemoteDescription(new RTCSessionDescription(answer));
+      const { sdp: cleanSdp, dropped } = sanitizeAnswerSdp(answer.sdp);
+      await pc.setRemoteDescription(new RTCSessionDescription({ type: answer.type, sdp: cleanSdp }));
+      if (dropped > 0) {
+        console.log(`[k2] dropped ${dropped} TCP candidate(s) from the printer answer`);
+      }
       this.setState('connecting', 'negotiated; waiting for video');
       this._startHealthMonitors(myAttempt);
     } catch (error) {

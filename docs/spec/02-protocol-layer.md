@@ -115,6 +115,24 @@ export function makeCandidatesNumeric(sdp) {
 export function prepareOffer(sdp) {
   return filterCrealitySdp(makeCandidatesNumeric(sdp).sdp);
 }
+
+// The printer's answer includes ICE-TCP candidates. Chromium rejects the
+// whole answer at parse time because it does not support passive TCP
+// candidates ("Invalid SDP line" on `tcptype passive`). The UDP host
+// candidate is all the widget needs on a LAN, so drop TCP candidates.
+export function sanitizeAnswerSdp(sdp) {
+  let dropped = 0;
+  const lines = sdp.split('\r\n').filter(line => {
+    if (!line.startsWith('a=candidate:')) return true;
+    const fields = line.split(' ');
+    if (fields[2] && fields[2].toUpperCase() === 'TCP') {
+      dropped += 1;
+      return false;
+    }
+    return true;
+  });
+  return { sdp: lines.join('\r\n'), dropped };
+}
 ```
 
 ### File 2: `src/viewer/telemetry.mjs`
@@ -201,7 +219,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   encodeOffer, decodeAnswer, prepareOffer,
-  makeCandidatesNumeric, filterCrealitySdp, buildSignallingUrls,
+  makeCandidatesNumeric, filterCrealitySdp, buildSignallingUrls, sanitizeAnswerSdp,
 } from '../src/viewer/signalling.mjs';
 import { parseFeatures, extractVideoToken, requestVideoToken } from '../src/viewer/telemetry.mjs';
 
@@ -291,6 +309,28 @@ test('filterCrealitySdp keeps only the last dynamic H.264 payload and shared att
 test('filterCrealitySdp falls back to original SDP when no dynamic H264 exists', () => {
   const sdp = ['v=0', 'm=video 9 UDP/TLS/RTP/SAVPF 96', 'a=rtpmap:96 VP8/90000'].join('\r\n');
   assert.equal(filterCrealitySdp(sdp), sdp);
+});
+
+test('sanitizeAnswerSdp drops TCP candidates (active and passive), keeps UDP', () => {
+  const sdp = [
+    'v=0',
+    'a=candidate:1 1 UDP 2015363327 192.168.86.58 42727 typ host',
+    'a=candidate:2 1 TCP 1015021823 192.168.86.58 0 typ host tcptype active',
+    'a=candidate:3 1 TCP 1010827519 192.168.86.58 59261 typ host tcptype passive',
+    'a=ice-ufrag:keepme',
+  ].join('\r\n');
+  const { sdp: out, dropped } = sanitizeAnswerSdp(sdp);
+  assert.equal(dropped, 2);
+  assert.ok(out.includes('a=candidate:1 1 UDP'));
+  assert.ok(!out.includes('TCP'));
+  assert.ok(out.includes('a=ice-ufrag:keepme'));
+});
+
+test('sanitizeAnswerSdp leaves an answer without TCP candidates untouched', () => {
+  const sdp = ['v=0', 'a=candidate:1 1 UDP 2015363327 192.168.86.58 42727 typ host'].join('\r\n');
+  const { sdp: out, dropped } = sanitizeAnswerSdp(sdp);
+  assert.equal(dropped, 0);
+  assert.equal(out, sdp);
 });
 
 test('parseFeatures returns array or empty', () => {
