@@ -1,0 +1,12 @@
+# Node
+node_modules/
+
+# Plasmoid packaging artifacts
+*.plasmoid
+build/
+
+# Editors / OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
