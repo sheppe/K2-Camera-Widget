@@ -8,7 +8,7 @@
 import {
   encodeOffer, decodeAnswer, prepareOffer, buildSignallingUrls, formatHost,
 } from './signalling.mjs';
-import { requestVideoToken } from './telemetry.mjs';
+import { requestVideoToken, fetchPrinterInfo } from './telemetry.mjs';
 
 const STALL_TIMEOUT_MS = 5000;
 const HEALTHY_RESET_MS = 30000;
@@ -158,9 +158,12 @@ export class K2CameraClient extends EventTarget {
 
   async _getSession(myAttempt) {
     if (this.mode === 'legacy') return { token: '', features: [], videoPort: 0 };
+    const infoPromise = fetchPrinterInfo(this.host, 1500);
     try {
       const timeoutMs = this.mode === 'token' ? 7000 : 2500;
       const session = await requestVideoToken(this.host, timeoutMs);
+      const info = await infoPromise;
+      if (info.videoPort) session.videoPort = session.videoPort || info.videoPort;
       if (myAttempt !== this.attempt) throw new Error('camera: cancelled');
       return session;
     } catch (error) {

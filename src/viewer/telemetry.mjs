@@ -70,3 +70,24 @@ export function requestVideoToken(host, timeoutMs = 7000) {
     });
   });
 }
+
+// Probe http://<host>/info — reports videoPort, wssPort and firmware version.
+// Used to prefer the right token-era port; returns {} on any failure.
+export async function fetchPrinterInfo(host, timeoutMs = 1500) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(`http://${formatHost(host)}/info`, { signal: controller.signal });
+    if (!response.ok) return {};
+    const info = await response.json();
+    return {
+      videoPort: Number(info.videoPort) || 0,
+      wssPort: Number(info.wssPort) || 0,
+      version: String(info.version || ''),
+    };
+  } catch {
+    return {};
+  } finally {
+    clearTimeout(timer);
+  }
+}

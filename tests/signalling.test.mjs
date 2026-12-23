@@ -112,3 +112,10 @@ test('requestVideoToken rejects when the printer is unreachable',
   async () => {
     await assert.rejects(() => requestVideoToken('127.0.0.1', 1500), /9999|cannot reach/);
   });
+
+import { fetchPrinterInfo } from '../src/viewer/telemetry.mjs';
+
+test('fetchPrinterInfo returns empty object when unreachable', async () => {
+  const info = await fetchPrinterInfo('127.0.0.1', 500);
+  assert.deepEqual(info, {});
+});
