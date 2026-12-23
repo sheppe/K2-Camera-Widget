@@ -76,6 +76,15 @@ PlasmoidItem {
                 error.acceptCertificate()
             }
 
+            // The page is a video surface: suppress WebEngine's own context
+            // menu and open the widget's Configure dialog instead (Plasma's
+            // applet context menu is not reachable from a WebEngineView).
+            onContextMenuRequested: function (request) {
+                request.accepted = true
+                const configure = plasmoid.internalAction("configure")
+                if (configure) configure.trigger()
+            }
+
             onLoadingChanged: function (loadRequest) {
                 if (loadRequest.status === WebEngineView.LoadSucceededStatus) {
                     // The viewer bootstraps from the widget: hide its standalone
