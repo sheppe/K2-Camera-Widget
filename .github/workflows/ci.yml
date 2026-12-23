@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  js-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/
+
+  plasmoid:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - name: Install Plasma tooling
+        run: |
+          pacman -Syu --noconfirm --needed \
+            plasma-workspace qt6-declarative qt6-webengine qt6-webchannel \
+            kpackage kirigami nodejs python3 git
+      - uses: actions/checkout@v4
+      - name: Build single-file viewer
+        run: ./scripts/sync-viewer.sh
+      - name: Lint QML
+        run: |
+          qmllint src/plasmoid/contents/ui/main.qml \
+                 src/plasmoid/contents/config/config.qml \
+                 src/plasmoid/contents/config/configGeneral.qml
+      - name: Package check
+        run: |
+          kpackagetool6 --type Plasma/Applet --pack src/plasmoid
+          ls -la *.plasmoid
