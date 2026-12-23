@@ -296,7 +296,7 @@ export class K2CameraClient extends EventTarget {
   _scheduleReconnect(myAttempt) {
     if (myAttempt !== this.attempt) return;
     if (!this.shouldReconnect()) {
-      this.setState('idle');
+      this.setState('idle', 'auto-reconnect is off');
       return;
     }
     if (this.state !== 'offline') {

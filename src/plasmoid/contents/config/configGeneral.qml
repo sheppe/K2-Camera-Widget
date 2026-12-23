@@ -34,7 +34,7 @@ Kirigami.FormLayout {
         ]
     }
     Label {
-        text: i18n("Leave on Auto detect. If the feed still stays off, try Token.")
+        text: i18n("Auto detect works for most printers. Try Token if the feed won't start.")
         font: Kirigami.Theme.smallFont
         opacity: 0.7
         wrapMode: Text.Wrap
@@ -43,7 +43,7 @@ Kirigami.FormLayout {
     CheckBox {
         id: autoReconnectBox
         Kirigami.FormData.label: i18n("Auto-reconnect:")
-        text: i18n("Recover the feed if it stalls or drops")
+        text: i18n("Recover automatically if the feed stalls or drops")
     }
     ComboBox {
         id: videoFitField

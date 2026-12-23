@@ -101,7 +101,7 @@ PlasmoidItem {
         case 'live': return i18n('Live')
         case 'stalled': return i18n('Stalled — recovering')
         case 'reconnecting': return i18n('Reconnecting…')
-        case 'offline': return i18n('Printer offline — retrying')
+        case 'offline': return i18n('Offline — retrying')
         case 'error': return i18n('Error')
         default: return i18n('Off')
         }
@@ -160,7 +160,10 @@ PlasmoidItem {
                     try {
                         const s = JSON.parse(result)
                         root.feedState = s.state || "idle"
-                        statusDetail.text = String(s.detail || "")
+                        const unconfigured = root.feedState === "idle" &&
+                            !String(plasmoid.configuration.printerIp || "").trim()
+                        statusDetail.text = String(s.detail || "") ||
+                            (unconfigured ? i18n("Set printer IP: right-click → Configure") : "")
                         toggleSwitch.checked = (s.state === "connecting" || s.state === "live" ||
                                                 s.state === "stalled" || s.state === "reconnecting" ||
                                                 s.state === "offline")
@@ -317,7 +320,7 @@ Kirigami.FormLayout {
         ]
     }
     Label {
-        text: i18n("Leave on Auto detect. If the feed still stays off, try Token.")
+        text: i18n("Auto detect works for most printers. Try Token if the feed won't start.")
         font: Kirigami.Theme.smallFont
         opacity: 0.7
         wrapMode: Text.Wrap
@@ -326,7 +329,7 @@ Kirigami.FormLayout {
     CheckBox {
         id: autoReconnectBox
         Kirigami.FormData.label: i18n("Auto-reconnect:")
-        text: i18n("Recover the feed if it stalls or drops")
+        text: i18n("Recover automatically if the feed stalls or drops")
     }
     ComboBox {
         id: videoFitField

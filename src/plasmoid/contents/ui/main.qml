@@ -37,7 +37,7 @@ PlasmoidItem {
         case 'live': return i18n('Live')
         case 'stalled': return i18n('Stalled — recovering')
         case 'reconnecting': return i18n('Reconnecting…')
-        case 'offline': return i18n('Printer offline — retrying')
+        case 'offline': return i18n('Offline — retrying')
         case 'error': return i18n('Error')
         default: return i18n('Off')
         }
@@ -96,7 +96,10 @@ PlasmoidItem {
                     try {
                         const s = JSON.parse(result)
                         root.feedState = s.state || "idle"
-                        statusDetail.text = String(s.detail || "")
+                        const unconfigured = root.feedState === "idle" &&
+                            !String(plasmoid.configuration.printerIp || "").trim()
+                        statusDetail.text = String(s.detail || "") ||
+                            (unconfigured ? i18n("Set printer IP: right-click → Configure") : "")
                         toggleSwitch.checked = (s.state === "connecting" || s.state === "live" ||
                                                 s.state === "stalled" || s.state === "reconnecting" ||
                                                 s.state === "offline")

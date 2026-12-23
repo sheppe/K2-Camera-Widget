@@ -34,6 +34,7 @@
   body.embedded .controls,
   body.embedded #status,
   body.embedded #settingsPanel,
+  body.embedded #placeholder,
   body.embedded #debug { display: none !important; }
   #placeholder { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
                  font-size: 14px; color: #9fb2bd; z-index: 2; pointer-events: none; }
@@ -66,7 +67,7 @@
   <label for="fitField">Video fit</label>
   <select id="fitField">
     <option value="contain">Contain (letterbox — shows the whole frame)</option>
-    <option value="cover">Cover (fills the widget — crops edges)</option>
+    <option value="cover">Cover (fills the view — crops edges)</option>
   </select>
 </div>
 

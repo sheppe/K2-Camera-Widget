@@ -309,7 +309,7 @@ export class K2CameraClient extends EventTarget {
   _scheduleReconnect(myAttempt) {
     if (myAttempt !== this.attempt) return;
     if (!this.shouldReconnect()) {
-      this.setState('idle');
+      this.setState('idle', 'auto-reconnect is off');
       return;
     }
     if (this.state !== 'offline') {
@@ -420,20 +420,29 @@ const STATE_TEXT = {
 
 function friendlyDetail(detail) {
   const text = String(detail || '').replace(/^camera:\s*/, '');
+  if (/ICE\/DTLS connected|negotiated; waiting|no media arrived after negotiation/i.test(text)) {
+    return 'waiting for video';
+  }
+  if (/video frames stopped|no media bytes flowing/i.test(text)) {
+    return 'feed frozen';
+  }
   if (/failed to fetch|networkerror|load failed|timed out/i.test(text)) {
-    return 'printer not responding — check it is powered on and the IP is correct';
+    return 'check printer power and IP';
   }
   if (/token error|HTTP 40[13]/i.test(text)) {
-    return 'printer rejected the token — try Connection mode = Token';
+    return 'printer rejected token — set mode to Token';
   }
   if (/requires a video token/i.test(text)) {
-    return 'firmware needs a token — try Connection mode = Token';
+    return 'firmware needs a token — set mode to Token';
   }
-  if (/no video after|no media/i.test(text)) {
-    return 'no video — check the printer, then try Connection mode = Token';
+  if (/no video|no media/i.test(text)) {
+    return 'no video — check printer, use Token mode';
   }
   if (/H\.264/i.test(text)) {
-    return 'no H.264 decoder available in this viewer';
+    return 'no H.264 decoder in this viewer';
+  }
+  if (/^connection (failed|disconnected)/i.test(text)) {
+    return 'connection dropped';
   }
   return text;
 }
@@ -460,8 +469,9 @@ toggle.addEventListener('change', () => {
 function start() {
   if (!config.host) {
     settingsPanel.hidden = false;
-    setStatus('error', 'Set the printer IP in Configure (right-click the widget)');
-    toggle.checked = false;
+    client.setState('error', document.body.classList.contains('embedded')
+      ? 'Set printer IP: right-click → Configure'
+      : 'Set the printer IP in Settings');
     return;
   }
   client.host = config.host;
@@ -476,7 +486,7 @@ function stop() {
 reconnectBtn.addEventListener('click', () => {
   if (!config.host) {
     settingsPanel.hidden = false;
-    setStatus('error', 'Set the printer IP first');
+    setStatus('error', 'Set the printer IP in Settings');
     return;
   }
   client.host = config.host;
@@ -505,11 +515,16 @@ window.k2 = {
     const oldHost = config.host;
     const oldMode = config.mode;
     applyConfig(next, { persist: false });
+    if (!oldHost && config.host && client.state === 'error') client.setState('idle');
     const active = ACTIVE_STATES.includes(client.state);
     if (active && (oldHost !== config.host || oldMode !== config.mode)) {
-      client.host = config.host;
-      client.mode = config.mode;
-      client.connect();
+      if (!config.host) {
+        client.disconnect();
+      } else {
+        client.host = config.host;
+        client.mode = config.mode;
+        client.connect();
+      }
     }
   },
   setSwitch: on => {
@@ -573,6 +588,7 @@ if (config.host && new URLSearchParams(location.search).get('autoconnect') === '
   body.embedded .controls,
   body.embedded #status,
   body.embedded #settingsPanel,
+  body.embedded #placeholder,
   body.embedded #debug { display: none !important; }
   #placeholder { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
                  font-size: 14px; color: #9fb2bd; z-index: 2; pointer-events: none; }
@@ -605,7 +621,7 @@ if (config.host && new URLSearchParams(location.search).get('autoconnect') === '
   <label for="fitField">Video fit</label>
   <select id="fitField">
     <option value="contain">Contain (letterbox — shows the whole frame)</option>
-    <option value="cover">Cover (fills the widget — crops edges)</option>
+    <option value="cover">Cover (fills the view — crops edges)</option>
   </select>
 </div>
 
