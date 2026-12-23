@@ -88,6 +88,14 @@ The printer's `webrtc_local` service expects an offer shaped like Creality Print
 4. **Keyframe pacing.** One native implementation sends an RTCP PLI every 2 s to
    force keyframes. Browsers do not need this — Chromium requests keyframes itself
    on loss — but it is recorded for completeness.
+5. **Trailing CRLF is mandatory.** Chromium's SDP parser rejects an answer whose
+   final line is not newline-terminated, blaming whichever line happens to be last
+   ("Invalid SDP line"). The `.trim()` of the base64 wrapper must never touch the
+   inner SDP text: normalize to exactly one trailing `\r\n` after decoding.
+6. **ICE-TCP candidates.** The answer advertises UDP + TCP (active/passive) host
+   candidates. Chromium has no passive TCP ICE support; the widget drops TCP
+   candidates and connects over UDP (the raw answer also parses once correctly
+   newline-terminated).
 
 ## Known freeze/lock-up reports (Creality Print)
 

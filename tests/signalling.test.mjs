@@ -23,7 +23,15 @@ test('decodeAnswer returns normalized answer', () => {
   const body = btoa(JSON.stringify({ sdp: 'v=0\r\na=answer' }));
   const answer = decodeAnswer(body);
   assert.equal(answer.type, 'answer');
-  assert.equal(answer.sdp, 'v=0\r\na=answer');
+  assert.equal(answer.sdp, 'v=0\r\na=answer\r\n');
+});
+
+test('decodeAnswer normalizes the trailing newline (Chromium requires a terminated final line)', () => {
+  const noNewline = decodeAnswer(btoa(JSON.stringify({ sdp: 'v=0\r\na=candidate:1 1 UDP 1 192.168.86.58 1234 typ host' })));
+  assert.ok(noNewline.sdp.endsWith('\r\n'));
+  const manyNewlines = decodeAnswer(btoa(JSON.stringify({ sdp: 'v=0\r\n\r\n\r\n' })));
+  assert.ok(manyNewlines.sdp.endsWith('v=0\r\n'));
+  assert.ok(!manyNewlines.sdp.endsWith('\r\n\r\n'));
 });
 
 test('decodeAnswer tolerates whitespace and keeps explicit type', () => {
@@ -101,19 +109,21 @@ test('sanitizeAnswerSdp drops TCP candidates (active and passive), keeps UDP', (
     'a=candidate:2 1 TCP 1015021823 192.168.86.58 0 typ host tcptype active',
     'a=candidate:3 1 TCP 1010827519 192.168.86.58 59261 typ host tcptype passive',
     'a=ice-ufrag:keepme',
+    '',
   ].join('\r\n');
   const { sdp: out, dropped } = sanitizeAnswerSdp(sdp);
   assert.equal(dropped, 2);
   assert.ok(out.includes('a=candidate:1 1 UDP'));
   assert.ok(!out.includes('TCP'));
   assert.ok(out.includes('a=ice-ufrag:keepme'));
+  assert.ok(out.endsWith('\r\n'));
 });
 
-test('sanitizeAnswerSdp leaves an answer without TCP candidates untouched', () => {
-  const sdp = ['v=0', 'a=candidate:1 1 UDP 2015363327 192.168.86.58 42727 typ host'].join('\r\n');
-  const { sdp: out, dropped } = sanitizeAnswerSdp(sdp);
+test('sanitizeAnswerSdp always returns exactly one trailing CRLF', () => {
+  const bare = ['v=0', 'a=candidate:1 1 UDP 2015363327 192.168.86.58 42727 typ host'].join('\r\n');
+  const { sdp: out, dropped } = sanitizeAnswerSdp(bare);
   assert.equal(dropped, 0);
-  assert.equal(out, sdp);
+  assert.equal(out, bare + '\r\n');
 });
 
 test('parseFeatures returns array or empty', () => {

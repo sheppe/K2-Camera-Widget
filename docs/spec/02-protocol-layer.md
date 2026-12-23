@@ -36,7 +36,10 @@ export function decodeAnswer(body) {
   if (!parsed || typeof parsed.sdp !== 'string' || !parsed.sdp.trim()) {
     throw new Error('camera: answer has no sdp field');
   }
-  return { type: parsed.type || 'answer', sdp: parsed.sdp.trim() };
+  // Chromium rejects an SDP whose final line is not newline-terminated
+  // ("Invalid SDP line") — normalize to exactly one trailing CRLF.
+  const sdp = parsed.sdp.replace(/\s+$/, '') + '\r\n';
+  return { type: parsed.type || 'answer', sdp };
 }
 
 export function buildSignallingUrls(host, features, videoPort) {
@@ -116,22 +119,25 @@ export function prepareOffer(sdp) {
   return filterCrealitySdp(makeCandidatesNumeric(sdp).sdp);
 }
 
-// The printer's answer includes ICE-TCP candidates. Chromium rejects the
-// whole answer at parse time because it does not support passive TCP
-// candidates ("Invalid SDP line" on `tcptype passive`). The UDP host
-// candidate is all the widget needs on a LAN, so drop TCP candidates.
+// Drop ICE-TCP candidates from the printer answer. Chromium does not
+// implement passive TCP ICE; the UDP host candidate is all the widget
+// needs on a LAN. The returned SDP keeps exactly one trailing CRLF —
+// Chromium rejects an SDP whose final line is not newline-terminated.
 export function sanitizeAnswerSdp(sdp) {
   let dropped = 0;
-  const lines = sdp.split('\r\n').filter(line => {
-    if (!line.startsWith('a=candidate:')) return true;
-    const fields = line.split(' ');
-    if (fields[2] && fields[2].toUpperCase() === 'TCP') {
-      dropped += 1;
-      return false;
-    }
-    return true;
-  });
-  return { sdp: lines.join('\r\n'), dropped };
+  const lines = sdp
+    .replace(/(\r\n)+$/, '')
+    .split('\r\n')
+    .filter(line => {
+      if (!line.startsWith('a=candidate:')) return true;
+      const fields = line.split(' ');
+      if (fields[2] && fields[2].toUpperCase() === 'TCP') {
+        dropped += 1;
+        return false;
+      }
+      return true;
+    });
+  return { sdp: lines.join('\r\n') + '\r\n', dropped };
 }
 ```
 
@@ -240,7 +246,15 @@ test('decodeAnswer returns normalized answer', () => {
   const body = btoa(JSON.stringify({ sdp: 'v=0\r\na=answer' }));
   const answer = decodeAnswer(body);
   assert.equal(answer.type, 'answer');
-  assert.equal(answer.sdp, 'v=0\r\na=answer');
+  assert.equal(answer.sdp, 'v=0\r\na=answer\r\n');
+});
+
+test('decodeAnswer normalizes the trailing newline (Chromium requires a terminated final line)', () => {
+  const noNewline = decodeAnswer(btoa(JSON.stringify({ sdp: 'v=0\r\na=candidate:1 1 UDP 1 192.168.86.58 1234 typ host' })));
+  assert.ok(noNewline.sdp.endsWith('\r\n'));
+  const manyNewlines = decodeAnswer(btoa(JSON.stringify({ sdp: 'v=0\r\n\r\n\r\n' })));
+  assert.ok(manyNewlines.sdp.endsWith('v=0\r\n'));
+  assert.ok(!manyNewlines.sdp.endsWith('\r\n\r\n'));
 });
 
 test('decodeAnswer tolerates whitespace and keeps explicit type', () => {
@@ -318,19 +332,21 @@ test('sanitizeAnswerSdp drops TCP candidates (active and passive), keeps UDP', (
     'a=candidate:2 1 TCP 1015021823 192.168.86.58 0 typ host tcptype active',
     'a=candidate:3 1 TCP 1010827519 192.168.86.58 59261 typ host tcptype passive',
     'a=ice-ufrag:keepme',
+    '',
   ].join('\r\n');
   const { sdp: out, dropped } = sanitizeAnswerSdp(sdp);
   assert.equal(dropped, 2);
   assert.ok(out.includes('a=candidate:1 1 UDP'));
   assert.ok(!out.includes('TCP'));
   assert.ok(out.includes('a=ice-ufrag:keepme'));
+  assert.ok(out.endsWith('\r\n'));
 });
 
-test('sanitizeAnswerSdp leaves an answer without TCP candidates untouched', () => {
-  const sdp = ['v=0', 'a=candidate:1 1 UDP 2015363327 192.168.86.58 42727 typ host'].join('\r\n');
-  const { sdp: out, dropped } = sanitizeAnswerSdp(sdp);
+test('sanitizeAnswerSdp always returns exactly one trailing CRLF', () => {
+  const bare = ['v=0', 'a=candidate:1 1 UDP 2015363327 192.168.86.58 42727 typ host'].join('\r\n');
+  const { sdp: out, dropped } = sanitizeAnswerSdp(bare);
   assert.equal(dropped, 0);
-  assert.equal(out, sdp);
+  assert.equal(out, bare + '\r\n');
 });
 
 test('parseFeatures returns array or empty', () => {

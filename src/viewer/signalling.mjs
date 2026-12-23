@@ -23,7 +23,10 @@ export function decodeAnswer(body) {
   if (!parsed || typeof parsed.sdp !== 'string' || !parsed.sdp.trim()) {
     throw new Error('camera: answer has no sdp field');
   }
-  return { type: parsed.type || 'answer', sdp: parsed.sdp.trim() };
+  // Chromium rejects an SDP whose final line is not newline-terminated
+  // ("Invalid SDP line") — normalize to exactly one trailing CRLF.
+  const sdp = parsed.sdp.replace(/\s+$/, '') + '\r\n';
+  return { type: parsed.type || 'answer', sdp };
 }
 
 export function buildSignallingUrls(host, features, videoPort) {
@@ -103,20 +106,23 @@ export function prepareOffer(sdp) {
   return filterCrealitySdp(makeCandidatesNumeric(sdp).sdp);
 }
 
-// The printer's answer includes ICE-TCP candidates. Chromium rejects the
-// whole answer at parse time because it does not support passive TCP
-// candidates ("Invalid SDP line" on `tcptype passive`). The UDP host
-// candidate is all the widget needs on a LAN, so drop TCP candidates.
+// Drop ICE-TCP candidates from the printer answer. Chromium does not
+// implement passive TCP ICE; the UDP host candidate is all the widget
+// needs on a LAN. The returned SDP keeps exactly one trailing CRLF —
+// Chromium rejects an SDP whose final line is not newline-terminated.
 export function sanitizeAnswerSdp(sdp) {
   let dropped = 0;
-  const lines = sdp.split('\r\n').filter(line => {
-    if (!line.startsWith('a=candidate:')) return true;
-    const fields = line.split(' ');
-    if (fields[2] && fields[2].toUpperCase() === 'TCP') {
-      dropped += 1;
-      return false;
-    }
-    return true;
-  });
-  return { sdp: lines.join('\r\n'), dropped };
+  const lines = sdp
+    .replace(/(\r\n)+$/, '')
+    .split('\r\n')
+    .filter(line => {
+      if (!line.startsWith('a=candidate:')) return true;
+      const fields = line.split(' ');
+      if (fields[2] && fields[2].toUpperCase() === 'TCP') {
+        dropped += 1;
+        return false;
+      }
+      return true;
+    });
+  return { sdp: lines.join('\r\n') + '\r\n', dropped };
 }

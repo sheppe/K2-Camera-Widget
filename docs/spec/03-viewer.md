@@ -159,7 +159,9 @@ export class K2CameraClient extends EventTarget {
       if (dropped > 0) {
         console.log(`[k2] dropped ${dropped} TCP candidate(s) from the printer answer`);
       }
-      this.setState('connecting', 'negotiated; waiting for video');
+      if (this.state !== 'live') {
+        this.setState('connecting', 'negotiated; waiting for video');
+      }
       this._startHealthMonitors(myAttempt);
     } catch (error) {
       if (myAttempt !== this.attempt) return;
@@ -200,7 +202,7 @@ export class K2CameraClient extends EventTarget {
         this._teardown();
         this._scheduleReconnect(myAttempt);
       }
-    } else if (pc.connectionState === 'connected') {
+    } else if (pc.connectionState === 'connected' && this.state !== 'live') {
       this.setState('connecting', 'ICE/DTLS connected; waiting for media');
     }
   }
@@ -264,19 +266,21 @@ export class K2CameraClient extends EventTarget {
   _checkHealth(myAttempt) {
     if (myAttempt !== this.attempt) return;
     if (this.state === 'connecting') {
-      if (this.lastFrameAt === 0 && performance.now() - this.connectStartedAt > STALL_TIMEOUT_MS) {
+      if (this.lastFrameAt === 0 && this.bytesRate === 0 &&
+          performance.now() - this.connectStartedAt > STALL_TIMEOUT_MS) {
         this._declareStall(myAttempt, 'no media arrived after negotiation');
       }
       return;
     }
     if (this.state === 'live') {
-      const age = this.lastFrameAt > 0 ? performance.now() - this.lastFrameAt : Infinity;
-      const frozen = age > STALL_TIMEOUT_MS;
-      const silent = this.lastFrameAt === 0 && this.bytesRate === 0;
       if (performance.now() - this.healthySince > HEALTHY_RESET_MS) {
         this.backoff = BASE_BACKOFF_MS;
       }
-      if (frozen || silent) {
+      const haveFrames = this.lastFrameAt > 0;
+      const frozen = haveFrames && (performance.now() - this.lastFrameAt) > STALL_TIMEOUT_MS;
+      const bytesSilent = !haveFrames && this.bytesRate === 0 &&
+        (performance.now() - this.healthySince) > STALL_TIMEOUT_MS;
+      if (frozen || bytesSilent) {
         this._declareStall(myAttempt, frozen ? 'video frames stopped' : 'no media bytes flowing');
       }
     }
