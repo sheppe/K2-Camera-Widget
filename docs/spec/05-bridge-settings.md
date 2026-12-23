@@ -1,6 +1,6 @@
 # Phase 05 — Video in the widget: bridge, settings, toggle
 
-**Context:** You are implementing the K2 Camera Widget. Repo root: `~/projects/K2-Camera-Widget`. Phases 01–04 are done: the widget installs and behaves natively; the standalone viewer works in a browser. This phase embeds the viewer inside the widget via QtWebEngine, adds the QML on/off toggle and status bar, the settings dialog, and the build step that inlines the viewer modules into a single packaged HTML file.
+**Context:** You are implementing the K2 Camera Widget. Repo root: `~/projects/K2-Camera-Widget`. Phases 01–04 are done: the widget installs and behaves natively; the standalone viewer works in a browser. This phase embeds the viewer inside the widget via QtWebEngine, adds the QML on/off toggle and status bar, the settings dialog (with its KConfig schema), and the build step that inlines the viewer modules into a single packaged HTML file.
 
 ## Dependencies
 
@@ -63,15 +63,18 @@ Then make it executable: `chmod +x scripts/sync-viewer.sh`
 
 ```qml
 import QtQuick
+import QtQuick.Layouts
 import QtWebChannel
 import QtWebEngine
+import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PlasmaComponents3
-import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasmoid
 
 PlasmoidItem {
     id: root
     preferredRepresentation: fullRepresentation
+
+    property string feedState: "idle"
 
     function modeString() {
         const modes = ['auto', 'legacy', 'token']
@@ -83,13 +86,41 @@ PlasmoidItem {
         return {
             host: String(plasmoid.configuration.printerIp || '').trim(),
             mode: modeString(),
-            autoReconnect: plasmoid.configuration.autoReconnect,
+            autoReconnect: plasmoid.configuration.autoReconnect !== false,
             videoFit: ['contain', 'cover'][plasmoid.configuration.videoFit] || 'contain'
+        }
+    }
+
+    function stateLabel(state) {
+        switch (state) {
+        case 'connecting': return i18n('Connecting…')
+        case 'live': return i18n('Live')
+        case 'stalled': return i18n('Stalled — recovering')
+        case 'reconnecting': return i18n('Reconnecting…')
+        case 'offline': return i18n('Printer offline — retrying')
+        case 'error': return i18n('Error')
+        default: return i18n('Off')
+        }
+    }
+
+    function stateColor(state) {
+        switch (state) {
+        case 'live': return Kirigami.Theme.positiveTextColor
+        case 'offline':
+        case 'error': return Kirigami.Theme.negativeTextColor
+        case 'connecting':
+        case 'stalled':
+        case 'reconnecting': return Kirigami.Theme.neutralTextColor
+        default: return Kirigami.Theme.textColor
         }
     }
 
     fullRepresentation: Item {
         anchors.fill: parent
+        Layout.minimumWidth: Kirigami.Units.gridUnit * 16
+        Layout.minimumHeight: Kirigami.Units.gridUnit * 11
+        Layout.preferredWidth: Kirigami.Units.gridUnit * 24
+        Layout.preferredHeight: Kirigami.Units.gridUnit * 16
 
         WebEngineView {
             id: webView
@@ -122,20 +153,34 @@ PlasmoidItem {
                 configChanged(currentConfig())
             }
             function viewerState(state, detail) {
-                toggleSwitch.checked = (state === "live" || state === "connecting" ||
-                                        state === "stalled" || state === "reconnecting")
-                statusState.text = state
+                root.feedState = state || "idle"
+                toggleSwitch.checked = (state === "connecting" || state === "live" ||
+                                        state === "stalled" || state === "reconnecting" ||
+                                        state === "offline")
                 statusDetail.text = String(detail || "")
-                statusBar.visible = true
             }
         }
 
-        PlasmaComponents3.Switch {
-            id: toggleSwitch
-            anchors.right: parent.right
+        Rectangle {
             anchors.top: parent.top
-            anchors.margins: PlasmaCore.Units.smallSpacing
-            onToggled: bridge.toggleRequested(checked)
+            anchors.right: parent.right
+            anchors.margins: Kirigami.Units.smallSpacing
+            width: toggleSwitch.implicitWidth + Kirigami.Units.smallSpacing * 2
+            height: toggleSwitch.implicitHeight + Kirigami.Units.smallSpacing
+            radius: height / 2
+            color: Qt.rgba(Kirigami.Theme.backgroundColor.r,
+                           Kirigami.Theme.backgroundColor.g,
+                           Kirigami.Theme.backgroundColor.b, 0.8)
+
+            PlasmaComponents3.Switch {
+                id: toggleSwitch
+                anchors.centerIn: parent
+                text: i18n("Camera")
+                Accessible.name: i18n("Printer camera")
+                Accessible.description: i18n("Turn the printer camera feed on or off")
+                focusPolicy: Qt.StrongFocus
+                onToggled: bridge.toggleRequested(checked)
+            }
         }
 
         Rectangle {
@@ -143,24 +188,31 @@ PlasmoidItem {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.bottom: parent.bottom
-            height: PlasmaCore.Units.gridUnit * 2
-            color: Qt.rgba(0, 0, 0, 0.55)
-            visible: false
+            height: Kirigami.Units.gridUnit * 2
+            color: Kirigami.Theme.backgroundColor
+            visible: true
 
             Row {
-                anchors.centerIn: parent
-                spacing: PlasmaCore.Units.smallSpacing
+                anchors.verticalCenter: parent.verticalCenter
+                x: Kirigami.Units.smallSpacing
+                width: parent.width - Kirigami.Units.smallSpacing * 2
+                spacing: Kirigami.Units.smallSpacing
+
                 PlasmaComponents3.Label {
                     id: statusState
-                    color: "#e8ecef"
-                    font.pointSize: PlasmaCore.Theme.smallestFont.pointSize
-                    text: "off"
+                    color: root.stateColor(root.feedState)
+                    font.pointSize: Kirigami.Theme.defaultFont.pointSize
+                    font.weight: Font.Bold
+                    text: root.stateLabel(root.feedState)
                 }
                 PlasmaComponents3.Label {
                     id: statusDetail
-                    color: "#9fb2bd"
-                    font.pointSize: PlasmaCore.Theme.smallestFont.pointSize
-                    opacity: 0.85
+                    width: Math.max(0, parent.width - statusState.width - parent.spacing)
+                    color: Kirigami.Theme.textColor
+                    opacity: 0.8
+                    font.pointSize: Kirigami.Theme.smallFont.pointSize
+                    elide: Text.ElideRight
+                    maximumLineCount: 1
                 }
             }
         }
@@ -179,7 +231,7 @@ PlasmoidItem {
 ### File 3: `src/plasmoid/contents/config/config.qml`
 
 ```qml
-import org.kde.plasmaconfiguration
+import org.kde.plasma.configuration
 
 ConfigModel {
     ConfigCategory {
@@ -190,11 +242,38 @@ ConfigModel {
 }
 ```
 
-### File 4: `src/plasmoid/contents/config/configGeneral.qml`
+### File 4: `src/plasmoid/contents/config/main.xml`
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0
+                          http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
+  <kcfgfile name=""/>
+  <group name="General">
+    <entry name="printerIp" type="String">
+      <default></default>
+    </entry>
+    <entry name="autoMode" type="Int">
+      <default>0</default>
+    </entry>
+    <entry name="autoReconnect" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="videoFit" type="Int">
+      <default>0</default>
+    </entry>
+  </group>
+</kcfg>
+```
+
+### File 5: `src/plasmoid/contents/config/configGeneral.qml`
 
 ```qml
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
 Kirigami.FormLayout {
@@ -207,11 +286,32 @@ Kirigami.FormLayout {
         id: printerIpField
         Kirigami.FormData.label: i18n("Printer IP address:")
         placeholderText: i18n("e.g. 192.168.1.50")
+        validator: RegularExpressionValidator {
+            regularExpression: /^[0-9A-Za-z.:\-\[\]]*$/
+        }
+    }
+    Label {
+        text: i18n("The printer's LAN address only — no http:// and no port.")
+        font: Kirigami.Theme.smallFont
+        opacity: 0.7
+        wrapMode: Text.Wrap
+        Layout.maximumWidth: Kirigami.Units.gridUnit * 20
     }
     ComboBox {
         id: autoModeField
         Kirigami.FormData.label: i18n("Connection mode:")
-        model: [i18n("Auto detect"), i18n("Legacy (port 8000)"), i18n("Token (newer firmware)")]
+        model: [
+            i18n("Auto detect"),
+            i18n("Legacy (port 8000)"),
+            i18n("Token (newer firmware)")
+        ]
+    }
+    Label {
+        text: i18n("Leave on Auto detect. If the feed still stays off, try Token.")
+        font: Kirigami.Theme.smallFont
+        opacity: 0.7
+        wrapMode: Text.Wrap
+        Layout.maximumWidth: Kirigami.Units.gridUnit * 20
     }
     CheckBox {
         id: autoReconnectBox
@@ -221,7 +321,10 @@ Kirigami.FormLayout {
     ComboBox {
         id: videoFitField
         Kirigami.FormData.label: i18n("Video fit:")
-        model: [i18n("Contain (letterbox)"), i18n("Cover (fill)")]
+        model: [
+            i18n("Contain (letterbox — shows the whole frame)"),
+            i18n("Cover (fills the widget — crops edges)")
+        ]
     }
 }
 ```
@@ -243,7 +346,7 @@ Expected: `wrote src/plasmoid/contents/ui/viewer.html (... bytes, 4 modules inli
 qmllint src/plasmoid/contents/ui/main.qml src/plasmoid/contents/config/config.qml src/plasmoid/contents/config/configGeneral.qml
 ```
 
-Expected: exit code 0, no errors.
+Expected: exit code 0, no errors. Also confirm `src/plasmoid/contents/config/main.xml` exists (the KConfig schema — XML, not linted by qmllint).
 
 **Step 3 — Reinstall and add the widget**
 
@@ -255,9 +358,9 @@ Add the widget to the desktop again (Add Widgets → K2 Camera Widget).
 
 **Step 4 — Configure and toggle (manual, against the real printer)**
 
-1. Right-click the widget → **Configure K2 Camera Widget…** → enter the printer IP → OK. The widget must show the viewer with its status line (`off`) — no error about a missing bridge.
-2. Flip the widget's switch ON. Expected: status bar shows `connecting` → `live` within ~2 s, with live video filling the widget.
-3. Flip OFF. Expected: status bar shows `off`; video gone. (Printer-side stream stops — the viewer's internal debug log shows `state: idle` if you open it via the HTML Debug button.)
+1. Right-click the widget → **Configure K2 Camera Widget…** → enter the printer IP → OK. The widget must show the viewer with its status line (`Off`) — no error about a missing bridge.
+2. Flip the widget's switch ON. Expected: status bar shows `Connecting…` → `Live` within ~2 s, with live video filling the widget.
+3. Flip OFF. Expected: status bar shows `Off`; video gone; placeholder "Camera off" visible.
 4. Flip ON again. Expected: clean reconnect.
 5. Resize the widget: video letterboxes per the `videoFit` setting (default: contain).
 
@@ -267,10 +370,12 @@ Add the widget to the desktop again (Add Widgets → K2 Camera Widget).
 git add scripts src/plasmoid && git commit -m "feat: widget video surface, QML toggle, and settings bridge"
 ```
 
+(Note: `src/plasmoid/contents/ui/viewer.html` is generated and gitignored — do not stage it.)
+
 ## Definition of Done
 
-- [ ] `sync-viewer.sh` produces the inlined single-file viewer
-- [ ] `qmllint` clean on all three QML files
+- [ ] `sync-viewer.sh` produces a generated file whose inline module passes `/usr/bin/node --check`
+- [ ] `qmllint` clean on all three QML files; `main.xml` present
 - [ ] Widget shows live video when toggled ON, fully disconnects when OFF, reconnects on the next ON
 - [ ] Settings dialog (IP, mode, auto-reconnect, fit) persists and takes effect
 - [ ] Commit made with the exact message above

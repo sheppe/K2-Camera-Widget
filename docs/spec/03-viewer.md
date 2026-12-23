@@ -297,7 +297,9 @@ export class K2CameraClient extends EventTarget {
       this.setState('idle');
       return;
     }
-    this.setState('reconnecting');
+    if (this.state !== 'offline') {
+      this.setState('reconnecting');
+    }
     const delay = Math.min(this.backoff, MAX_BACKOFF_MS) * (0.75 + Math.random() * 0.5);
     this.backoff = Math.min(this.backoff * 2, MAX_BACKOFF_MS);
     setTimeout(() => { if (myAttempt === this.attempt) this._runConnect(myAttempt); }, delay);
@@ -339,8 +341,10 @@ const hostField = $('hostField');
 const modeField = $('modeField');
 const fitField = $('fitField');
 const autoReconnectField = $('autoReconnectField');
+const placeholder = $('placeholder');
 
 const STORAGE_KEY = 'k2camerawidget.config';
+const ACTIVE_STATES = ['connecting', 'live', 'stalled', 'reconnecting', 'offline'];
 
 const client = new K2CameraClient({ host: '', mode: 'auto' });
 client.video = video;
@@ -389,17 +393,51 @@ function syncForm() {
   video.style.objectFit = config.videoFit;
 }
 
-function setStatus(text, detail = '') {
-  statusLine.textContent = detail ? `${text} — ${detail}` : text;
-  statusLine.dataset.state = text;
+const STATE_TEXT = {
+  idle: 'off',
+  connecting: 'connecting…',
+  live: 'live',
+  stalled: 'stalled',
+  reconnecting: 'reconnecting…',
+  offline: 'printer offline',
+  error: 'error',
+};
+
+function friendlyDetail(detail) {
+  const text = String(detail || '').replace(/^camera:\s*/, '');
+  if (/failed to fetch|networkerror|load failed|timed out/i.test(text)) {
+    return 'printer not responding — check it is powered on and the IP is correct';
+  }
+  if (/token error|HTTP 40[13]/i.test(text)) {
+    return 'printer rejected the token — try Connection mode = Token';
+  }
+  if (/requires a video token/i.test(text)) {
+    return 'firmware needs a token — try Connection mode = Token';
+  }
+  if (/no video after|no media/i.test(text)) {
+    return 'no video — check the printer, then try Connection mode = Token';
+  }
+  if (/H\.264/i.test(text)) {
+    return 'no H.264 decoder available in this viewer';
+  }
+  return text;
+}
+
+function setStatus(state, detail = '') {
+  const label = STATE_TEXT[state] || state;
+  statusLine.textContent = detail ? `${label} — ${detail}` : label;
+  statusLine.dataset.state = state;
 }
 
 client.addEventListener('state', event => {
   const { state, detail } = event.detail;
-  setStatus(state, detail || '');
-  if (state === 'live') { toggle.checked = true; }
-  else if (state === 'idle') { toggle.checked = false; }
-  logLine(`state: ${state}${detail ? ` (${detail})` : ''}`);
+  const rawDetail = detail || '';
+  const shownDetail = friendlyDetail(rawDetail);
+  setStatus(state, shownDetail);
+  window.k2bridge?.viewerState(state, shownDetail);
+  toggle.checked = ACTIVE_STATES.includes(state);
+  placeholder.hidden = state !== 'idle';
+  logLine(`state: ${state}${rawDetail ? ` (${rawDetail})` : ''}`);
 });
 
 toggle.addEventListener('change', () => {
@@ -409,8 +447,8 @@ toggle.addEventListener('change', () => {
 function start() {
   if (!config.host) {
     settingsPanel.hidden = false;
-    setStatus('error', 'set the printer IP first');
-    window.k2bridge?.viewerState('error', 'set the printer IP via widget settings');
+    setStatus('error', 'Set the printer IP in Configure (right-click the widget)');
+    window.k2bridge?.viewerState('error', 'Set the printer IP in Configure (right-click the widget)');
     toggle.checked = false;
     return;
   }
@@ -424,7 +462,11 @@ function stop() {
 }
 
 reconnectBtn.addEventListener('click', () => {
-  if (!config.host) return;
+  if (!config.host) {
+    settingsPanel.hidden = false;
+    setStatus('error', 'Set the printer IP first');
+    return;
+  }
   client.host = config.host;
   client.mode = config.mode;
   client.connect();
@@ -459,11 +501,14 @@ async function initBridge() {
     new QWebChannel(window.qt.webChannelTransport, channel => {
       const bridge = channel.objects.k2bridge;
       if (!bridge) return resolve();
-      bridge.toggleRequested.connect(on => { if (on) window.k2.connect(); else window.k2.disconnect(); });
+      document.body.classList.add('embedded');
+      bridge.toggleRequested.connect(on => { if (on) start(); else stop(); });
       bridge.configChanged.connect(next => {
         const oldHost = config.host;
+        const oldMode = config.mode;
         applyConfig(next, { persist: false });
-        if (oldHost !== config.host && client.state !== 'idle') window.k2.connect();
+        const active = ACTIVE_STATES.includes(client.state);
+        if (active && (oldHost !== config.host || oldMode !== config.mode)) window.k2.connect();
       });
       bridge.viewerReady();
       resolve();
@@ -494,26 +539,39 @@ initBridge().then(() => {
   html, body { height: 100%; margin: 0; overflow: hidden; background: #0c0e10; color: #e8ecef;
                font-family: ui-sans-serif, system-ui, sans-serif; }
   #camera { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
-  .controls { position: absolute; top: 10px; right: 10px; display: flex; gap: 8px; z-index: 3; align-items: center; }
+  .controls { position: absolute; top: 10px; right: 10px; display: flex; flex-wrap: wrap;
+              justify-content: flex-end; gap: 8px; z-index: 3; align-items: center;
+              max-width: calc(100% - 20px); }
   .panel { position: absolute; z-index: 4; background: rgba(15, 19, 22, .94);
            border: 1px solid rgba(255, 255, 255, .12); border-radius: 10px; padding: 14px; }
-  #settingsPanel { top: 10px; left: 10px; width: 260px; }
+  #settingsPanel { top: 52px; left: 10px; width: min(260px, calc(100% - 20px)); }
   #settingsPanel label { display: block; font-size: 12px; margin: 8px 0 4px; color: #9fb2bd; }
   #settingsPanel input, #settingsPanel select { width: 100%; color: inherit; background: rgba(255,255,255,.08);
       border: 1px solid rgba(255,255,255,.2); border-radius: 6px; padding: 5px 7px; }
   #debug { left: 10px; right: 10px; bottom: 34px; max-height: 35vh; overflow: auto; margin: 0;
            font: 11px/1.45 ui-monospace, monospace; white-space: pre-wrap; }
-  #status { position: absolute; left: 10px; bottom: 10px; z-index: 3; font-size: 12px; color: #9fb2bd; }
+  #status { position: absolute; left: 10px; bottom: 10px; z-index: 3; font-size: 13px; color: #9fb2bd;
+            background: rgba(12, 14, 16, .82); padding: 3px 8px; border-radius: 6px;
+            max-width: calc(100% - 20px); }
   #status[data-state="live"] { color: #58dfa0; }
   #status[data-state="error"], #status[data-state="offline"] { color: #ff7373; }
   #status[data-state="stalled"], #status[data-state="reconnecting"], #status[data-state="connecting"] { color: #ffbd59; }
   button { padding: 7px 11px; border: 1px solid rgba(255, 255, 255, .2); border-radius: 8px;
-           background: rgba(255, 255, 255, .08); color: inherit; cursor: pointer; }
+           background: rgba(12, 14, 16, .82); color: inherit; cursor: pointer; }
+  button:hover { background: rgba(12, 14, 16, .95); }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid #58dfa0; outline-offset: 2px; }
+  body.embedded .controls,
+  body.embedded #status,
+  body.embedded #settingsPanel,
+  body.embedded #debug { display: none !important; }
+  #placeholder { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+                 font-size: 14px; color: #9fb2bd; z-index: 2; pointer-events: none; }
   [hidden] { display: none !important; }
 </style>
 </head>
 <body>
 <video id="camera" autoplay muted playsinline></video>
+<div id="placeholder">Camera off</div>
 
 <div class="controls">
   <button id="settingsToggle" type="button">Settings</button>
@@ -525,17 +583,19 @@ initBridge().then(() => {
 <div id="settingsPanel" class="panel" hidden>
   <label for="hostField">Printer IP address</label>
   <input id="hostField" type="text" placeholder="192.168.1.50">
+  <p style="margin:4px 0 0; font-size:11px; color:#9fb2bd;">The printer's LAN address only — no http:// and no port.</p>
   <label for="modeField">Connection mode</label>
   <select id="modeField">
     <option value="auto">Auto detect</option>
     <option value="legacy">Legacy (port 8000)</option>
     <option value="token">Token (newer firmware)</option>
   </select>
+  <p style="margin:4px 0 0; font-size:11px; color:#9fb2bd;">Leave on Auto detect. If the feed still stays off, try Token.</p>
   <label><input id="autoReconnectField" type="checkbox" checked> Auto-reconnect on stall/drop</label>
   <label for="fitField">Video fit</label>
   <select id="fitField">
-    <option value="contain">Contain (letterbox)</option>
-    <option value="cover">Cover (fill)</option>
+    <option value="contain">Contain (letterbox — shows the whole frame)</option>
+    <option value="cover">Cover (fills the widget — crops edges)</option>
   </select>
 </div>
 

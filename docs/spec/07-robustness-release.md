@@ -123,8 +123,8 @@ Make it executable: `chmod +x scripts/install.sh`
 - PRs into `main`; CI must pass.
 - Clean-room constraint: the reference implementation (geckotdf/Creality-K2-Camera-Fix)
   is unlicensed. Record protocol facts in `docs/protocol.md`; never copy its code.
-- QML: no hardcoded colors — use Plasma theme values (`PlasmaCore.Theme`,
-  `PlasmaCore.Units`). The viewer's HTML palette is self-contained and dark-only.
+- QML: no hardcoded colors — use `Kirigami.Theme` / `Kirigami.Units` (Plasma 6 moved the
+  Units/Theme singletons out of org.kde.plasma.core). The viewer's HTML palette is self-contained and dark-only.
 - Never touch the printer: this project reads the camera over the LAN only.
 ```
 
