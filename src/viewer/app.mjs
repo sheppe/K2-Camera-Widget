@@ -104,9 +104,7 @@ function setStatus(state, detail = '') {
 client.addEventListener('state', event => {
   const { state, detail } = event.detail;
   const rawDetail = detail || '';
-  const shownDetail = friendlyDetail(rawDetail);
-  setStatus(state, shownDetail);
-  window.k2bridge?.viewerState(state, shownDetail);
+  setStatus(state, friendlyDetail(rawDetail));
   toggle.checked = ACTIVE_STATES.includes(state);
   placeholder.hidden = state !== 'idle';
   logLine(`state: ${state}${rawDetail ? ` (${rawDetail})` : ''}`);
@@ -120,7 +118,6 @@ function start() {
   if (!config.host) {
     settingsPanel.hidden = false;
     setStatus('error', 'Set the printer IP in Configure (right-click the widget)');
-    window.k2bridge?.viewerState('error', 'Set the printer IP in Configure (right-click the widget)');
     toggle.checked = false;
     return;
   }
@@ -159,37 +156,36 @@ setInterval(() => {
   }
 }, 2000);
 
-// API used by the Plasma widget over QWebChannel (absent in standalone mode)
+// API driven by the Plasma widget (runJavaScript + 1 s status polling).
 window.k2 = {
-  setConfig: next => applyConfig(next, { persist: false }),
-  connect: () => { if (config.host) { client.host = config.host; client.mode = config.mode; client.connect(); } },
+  setConfig: next => {
+    const oldHost = config.host;
+    const oldMode = config.mode;
+    applyConfig(next, { persist: false });
+    const active = ACTIVE_STATES.includes(client.state);
+    if (active && (oldHost !== config.host || oldMode !== config.mode)) {
+      client.host = config.host;
+      client.mode = config.mode;
+      client.connect();
+    }
+  },
+  setSwitch: on => {
+    if (on) start(); else stop();
+  },
+  getStatus: () => {
+    const status = client.getStatus();
+    return { ...status, detail: friendlyDetail(status.detail || '') };
+  },
+  connect: () => {
+    if (config.host) {
+      client.host = config.host;
+      client.mode = config.mode;
+      client.connect();
+    }
+  },
   disconnect: () => client.disconnect(),
-  getStatus: () => client.getStatus(),
 };
 
-async function initBridge() {
-  if (typeof QWebChannel === 'undefined' || !window.qt || !window.qt.webChannelTransport) return;
-  await new Promise(resolve => {
-    new QWebChannel(window.qt.webChannelTransport, channel => {
-      const bridge = channel.objects.k2bridge;
-      if (!bridge) return resolve();
-      document.body.classList.add('embedded');
-      bridge.toggleRequested.connect(on => { if (on) start(); else stop(); });
-      bridge.configChanged.connect(next => {
-        const oldHost = config.host;
-        const oldMode = config.mode;
-        applyConfig(next, { persist: false });
-        const active = ACTIVE_STATES.includes(client.state);
-        if (active && (oldHost !== config.host || oldMode !== config.mode)) window.k2.connect();
-      });
-      bridge.viewerReady();
-      resolve();
-    });
-  });
-}
-
-initBridge().then(() => {
-  syncForm();
-  logLine('viewer ready');
-  if (config.host && new URLSearchParams(location.search).get('autoconnect') === '1') start();
-});
+syncForm();
+logLine('viewer ready');
+if (config.host && new URLSearchParams(location.search).get('autoconnect') === '1') start();

@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import QtWebChannel
 import QtWebEngine
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PlasmaComponents3
@@ -25,6 +24,11 @@ PlasmoidItem {
             autoReconnect: plasmoid.configuration.autoReconnect !== false,
             videoFit: ['contain', 'cover'][plasmoid.configuration.videoFit] || 'contain'
         }
+    }
+
+    function pushConfig() {
+        if (webView.loading) return
+        webView.runJavaScript('window.k2 && window.k2.setConfig(' + JSON.stringify(currentConfig()) + ')')
     }
 
     function stateLabel(state) {
@@ -72,28 +76,34 @@ PlasmoidItem {
                 error.acceptCertificate()
             }
 
-            webChannel: WebChannel {
-                id: channel
-                registeredObjects: [bridge]
+            onLoadingChanged: function (loadRequest) {
+                if (loadRequest.status === WebEngineView.LoadSucceededStatus) {
+                    // The viewer bootstraps from the widget: hide its standalone
+                    // chrome and push the KConfig settings into the page.
+                    webView.runJavaScript('document.body.classList.add("embedded"); window.k2 && window.k2.setConfig(' + JSON.stringify(currentConfig()) + ')')
+                }
             }
         }
 
-        QtObject {
-            id: bridge
-            WebChannel.id: "k2bridge"
-
-            signal toggleRequested(bool on)
-            signal configChanged(var config)
-
-            function viewerReady() {
-                configChanged(currentConfig())
-            }
-            function viewerState(state, detail) {
-                root.feedState = state || "idle"
-                toggleSwitch.checked = (state === "connecting" || state === "live" ||
-                                        state === "stalled" || state === "reconnecting" ||
-                                        state === "offline")
-                statusDetail.text = String(detail || "")
+        Timer {
+            interval: 1000
+            running: true
+            repeat: true
+            onTriggered: {
+                if (webView.loading) return
+                webView.runJavaScript('window.k2 ? JSON.stringify(window.k2.getStatus()) : ""', function (result) {
+                    if (!result) return
+                    try {
+                        const s = JSON.parse(result)
+                        root.feedState = s.state || "idle"
+                        statusDetail.text = String(s.detail || "")
+                        toggleSwitch.checked = (s.state === "connecting" || s.state === "live" ||
+                                                s.state === "stalled" || s.state === "reconnecting" ||
+                                                s.state === "offline")
+                    } catch (e) {
+                        // ignore a malformed poll result
+                    }
+                })
             }
         }
 
@@ -115,7 +125,7 @@ PlasmoidItem {
                 Accessible.name: i18n("Printer camera")
                 Accessible.description: i18n("Turn the printer camera feed on or off")
                 focusPolicy: Qt.StrongFocus
-                onToggled: bridge.toggleRequested(checked)
+                onToggled: webView.runJavaScript('window.k2 && window.k2.setSwitch(' + (checked ? 'true' : 'false') + ')')
             }
         }
 
@@ -156,9 +166,9 @@ PlasmoidItem {
 
     Connections {
         target: plasmoid.configuration
-        function onPrinterIpChanged() { bridge.configChanged(currentConfig()) }
-        function onAutoModeChanged() { bridge.configChanged(currentConfig()) }
-        function onAutoReconnectChanged() { bridge.configChanged(currentConfig()) }
-        function onVideoFitChanged() { bridge.configChanged(currentConfig()) }
+        function onPrinterIpChanged() { root.pushConfig() }
+        function onAutoModeChanged() { root.pushConfig() }
+        function onAutoReconnectChanged() { root.pushConfig() }
+        function onVideoFitChanged() { root.pushConfig() }
     }
 }

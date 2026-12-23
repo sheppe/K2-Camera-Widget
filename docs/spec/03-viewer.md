@@ -22,7 +22,7 @@ import {
   encodeOffer, decodeAnswer, prepareOffer, buildSignallingUrls, formatHost,
   sanitizeAnswerSdp,
 } from './signalling.mjs';
-import { requestVideoToken } from './telemetry.mjs';
+import { requestVideoToken, fetchPrinterInfo } from './telemetry.mjs';
 
 const STALL_TIMEOUT_MS = 5000;
 const HEALTHY_RESET_MS = 30000;
@@ -45,6 +45,7 @@ export class K2CameraClient extends EventTarget {
     this.video = null; // <video> element, assigned by the host UI
     this.shouldReconnect = () => true;
     this.state = 'idle'; // idle|connecting|live|stalled|reconnecting|offline|error
+    this.detail = '';
     this.attempt = 0;
     this.pc = null;
     this.statsTimer = null;
@@ -61,12 +62,14 @@ export class K2CameraClient extends EventTarget {
 
   setState(state, detail = '') {
     this.state = state;
+    this.detail = detail;
     this.dispatchEvent(new CustomEvent('state', { detail: { state, detail } }));
   }
 
   getStatus() {
     return {
       state: this.state,
+      detail: this.detail,
       reconnects: this.reconnects,
       bytesRate: this.bytesRate,
       lastFrameAge: this.lastFrameAt > 0 ? Math.round(performance.now() - this.lastFrameAt) : -1,
@@ -178,9 +181,12 @@ export class K2CameraClient extends EventTarget {
 
   async _getSession(myAttempt) {
     if (this.mode === 'legacy') return { token: '', features: [], videoPort: 0 };
+    const infoPromise = fetchPrinterInfo(this.host, 1500);
     try {
       const timeoutMs = this.mode === 'token' ? 7000 : 2500;
       const session = await requestVideoToken(this.host, timeoutMs);
+      const info = await infoPromise;
+      if (info.videoPort) session.videoPort = session.videoPort || info.videoPort;
       if (myAttempt !== this.attempt) throw new Error('camera: cancelled');
       return session;
     } catch (error) {
@@ -441,9 +447,7 @@ function setStatus(state, detail = '') {
 client.addEventListener('state', event => {
   const { state, detail } = event.detail;
   const rawDetail = detail || '';
-  const shownDetail = friendlyDetail(rawDetail);
-  setStatus(state, shownDetail);
-  window.k2bridge?.viewerState(state, shownDetail);
+  setStatus(state, friendlyDetail(rawDetail));
   toggle.checked = ACTIVE_STATES.includes(state);
   placeholder.hidden = state !== 'idle';
   logLine(`state: ${state}${rawDetail ? ` (${rawDetail})` : ''}`);
@@ -457,7 +461,6 @@ function start() {
   if (!config.host) {
     settingsPanel.hidden = false;
     setStatus('error', 'Set the printer IP in Configure (right-click the widget)');
-    window.k2bridge?.viewerState('error', 'Set the printer IP in Configure (right-click the widget)');
     toggle.checked = false;
     return;
   }
@@ -496,40 +499,39 @@ setInterval(() => {
   }
 }, 2000);
 
-// API used by the Plasma widget over QWebChannel (absent in standalone mode)
+// API driven by the Plasma widget (runJavaScript + 1 s status polling).
 window.k2 = {
-  setConfig: next => applyConfig(next, { persist: false }),
-  connect: () => { if (config.host) { client.host = config.host; client.mode = config.mode; client.connect(); } },
+  setConfig: next => {
+    const oldHost = config.host;
+    const oldMode = config.mode;
+    applyConfig(next, { persist: false });
+    const active = ACTIVE_STATES.includes(client.state);
+    if (active && (oldHost !== config.host || oldMode !== config.mode)) {
+      client.host = config.host;
+      client.mode = config.mode;
+      client.connect();
+    }
+  },
+  setSwitch: on => {
+    if (on) start(); else stop();
+  },
+  getStatus: () => {
+    const status = client.getStatus();
+    return { ...status, detail: friendlyDetail(status.detail || '') };
+  },
+  connect: () => {
+    if (config.host) {
+      client.host = config.host;
+      client.mode = config.mode;
+      client.connect();
+    }
+  },
   disconnect: () => client.disconnect(),
-  getStatus: () => client.getStatus(),
 };
 
-async function initBridge() {
-  if (typeof QWebChannel === 'undefined' || !window.qt || !window.qt.webChannelTransport) return;
-  await new Promise(resolve => {
-    new QWebChannel(window.qt.webChannelTransport, channel => {
-      const bridge = channel.objects.k2bridge;
-      if (!bridge) return resolve();
-      document.body.classList.add('embedded');
-      bridge.toggleRequested.connect(on => { if (on) start(); else stop(); });
-      bridge.configChanged.connect(next => {
-        const oldHost = config.host;
-        const oldMode = config.mode;
-        applyConfig(next, { persist: false });
-        const active = ACTIVE_STATES.includes(client.state);
-        if (active && (oldHost !== config.host || oldMode !== config.mode)) window.k2.connect();
-      });
-      bridge.viewerReady();
-      resolve();
-    });
-  });
-}
-
-initBridge().then(() => {
-  syncForm();
-  logLine('viewer ready');
-  if (config.host && new URLSearchParams(location.search).get('autoconnect') === '1') start();
-});
+syncForm();
+logLine('viewer ready');
+if (config.host && new URLSearchParams(location.search).get('autoconnect') === '1') start();
 ```
 
 ### File 3: `src/viewer/viewer.html`
@@ -541,7 +543,6 @@ initBridge().then(() => {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>K2 Camera</title>
-<script src="qrc:/qtwebchannel/qwebchannel.js" onerror="window.__qwcMissing = true"></script>
 <style>
   :root { color-scheme: dark; }
   * { box-sizing: border-box; }

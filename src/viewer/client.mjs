@@ -32,6 +32,7 @@ export class K2CameraClient extends EventTarget {
     this.video = null; // <video> element, assigned by the host UI
     this.shouldReconnect = () => true;
     this.state = 'idle'; // idle|connecting|live|stalled|reconnecting|offline|error
+    this.detail = '';
     this.attempt = 0;
     this.pc = null;
     this.statsTimer = null;
@@ -48,12 +49,14 @@ export class K2CameraClient extends EventTarget {
 
   setState(state, detail = '') {
     this.state = state;
+    this.detail = detail;
     this.dispatchEvent(new CustomEvent('state', { detail: { state, detail } }));
   }
 
   getStatus() {
     return {
       state: this.state,
+      detail: this.detail,
       reconnects: this.reconnects,
       bytesRate: this.bytesRate,
       lastFrameAge: this.lastFrameAt > 0 ? Math.round(performance.now() - this.lastFrameAt) : -1,
