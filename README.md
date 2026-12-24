@@ -1,35 +1,156 @@
 # K2 Camera Widget
 
-A KDE Plasma 6 desktop widget that shows a live view of your Creality K2-series
-printer's built-in camera — with an on/off toggle that genuinely disconnects from
-the camera when off and reconnects when back on.
+A KDE Plasma 6 desktop widget that shows a live view of a Creality K2-series
+printer's built-in camera, with an on/off switch that disconnects from the
+printer when switched off.
 
-- **Live H.264 video** over the printer's local WebRTC service. No cloud, no Creality account, nothing installed on the printer.
-- **Stall-proof by design.** Creality Print's camera regularly locks up mid-print; this widget watches decoded-frame freshness and connection state, and auto-recovers with a fresh session (backoff-capped, never storms).
-- **Real toggle:** OFF closes the WebRTC session (the printer stops streaming); ON reconnects with a fresh session and, on newer firmware, a fresh video token.
-- **Native widget behavior:** add via "Add Widgets", move/snap in Edit Mode, resize like any other Plasma widget.
-- **K2, K2 Plus, K2 Pro** — all confirmed to share the same WebRTC protocol (see [docs/protocol.md](docs/protocol.md)).
+**Status:** v0.1.0 — working; verified live on Plasma 6.8.4 / Qt 6.12 (Wayland).
 
-## Status
+- **Live 1280×720 H.264 video** over the printer's local WebRTC service, directly
+  over the LAN. No cloud, no Creality account, nothing installed on the printer.
+- **Real on/off switch.** OFF closes the WebRTC session (the printer stops
+  streaming); ON opens a fresh session, including a fresh video token on
+  token-era firmware (detected automatically).
+- **Stall recovery.** A decoded-frame freshness watchdog and byte-rate stats
+  detect a frozen or silent feed; the widget tears the session down and
+  reconnects with capped backoff. Terminal errors (no H.264 decoder, token
+  rejected, repeated no-media attempts) stop retrying and stay in **Error**
+  until you act.
+- **First-run setup in the widget.** Until a printer IP is stored, the status
+  bar shows `Set printer IP to start` and a **Set IP…** button; saving the
+  address applies it to the running viewer immediately.
+- **Native Plasma widget.** Add via **Add Widgets**, move and snap in Edit Mode,
+  and resize like any other Plasma widget.
+- **Models:** K2, K2 Plus and K2 Pro share the WebRTC protocol (see
+  [docs/protocol.md](docs/protocol.md)); K2 SE is unconfirmed. Live validation
+  was done on a K2 Pro (see [docs/compat-matrix.md](docs/compat-matrix.md)).
 
-**Planning.** The master plan is [docs/PLAN.md](docs/PLAN.md); seven hand-off-ready
-build specs live in [docs/spec/](docs/spec/) (phases 01–07). No release yet.
+## Quick start
+
+1. **Install the widget** from a clone of this repository:
+
+   ```bash
+   ./scripts/install.sh
+   ```
+
+   The script rebuilds the viewer and installs the widget with
+   `kpackagetool6 --type Plasma/Applet --install` (or `--upgrade` when a copy is
+   already installed). Manual equivalent:
+
+   ```bash
+   ./scripts/sync-viewer.sh
+   kpackagetool6 --type Plasma/Applet --install src/plasmoid
+   ```
+
+   Then add **K2 Camera Widget** from **Add Widgets**.
+
+2. **Set the printer IP.** On first run the status bar shows
+   `Set printer IP to start` with a **Set IP…** button. Click it, enter the
+   printer's LAN address (for example `192.168.1.50`, no `http://` and no port),
+   and click **Save**. The same address can be set under right-click →
+   **Configure**.
+
+3. **Turn the camera on.** Flip the **Camera** switch in the top-right corner.
+   The status bar goes **Off → Connecting… → Live**. Switching off closes the
+   session and returns to **Off**.
+
+If the feed does not start, check the printer IP and that the printer is on the
+same LAN, then try **Connection mode → Token (newer firmware)** in Configure.
+
+## Settings
+
+Right-click the widget — this opens **Configure** directly. Settings are stored
+in the `General` KConfig group:
+
+| Setting | Key | Values |
+|---|---|---|
+| Printer IP | `printerIp` | LAN address only — no `http://`, no port |
+| Connection mode | `autoMode` | 0 = Auto detect (default), 1 = Legacy (port 8000), 2 = Token (newer firmware) |
+| Auto-reconnect | `autoReconnect` | On (default) / Off — recover automatically from stalls and drops |
+| Video fit | `videoFit` | 0 = Contain (letterbox, whole frame; default), 1 = Cover (fills widget, crops edges) |
+
+## Status bar states
+
+| State | Meaning |
+|---|---|
+| Off | Camera switch is off; no session is open. |
+| Connecting… | Opening a session or waiting for video. |
+| Live | Video is flowing. |
+| Stalled — recovering | Watchdog saw no fresh frames; the session is torn down and reconnected. |
+| Reconnecting… | Waiting out reconnect backoff after a stall or dropped connection. |
+| Offline — retrying | Printer unreachable or connection failed before media; retries continue with backoff. |
+| Error | Terminal problem (no H.264 decoder, rejected token/signalling, or no media after 3 attempts). Stops retrying until the cause is fixed and the camera is switched on again. |
+
+## Requirements
+
+- KDE Plasma 6 on X11 or Wayland (verified on Plasma 6.8.4 / Qt 6.12, Wayland).
+- QtWebEngine at runtime, with H.264 decode support. If Chromium has no H.264
+  WebRTC decoder, the widget reports an error instead of showing a black screen.
+- A Creality K2-series printer on the same LAN.
 
 ## How it works
 
-The widget embeds a small self-contained web viewer (Chromium via QtWebEngine) that
-speaks the printer's non-standard WebRTC signalling directly: an SDP offer is shaped
-to what the firmware expects, wrapped in base64 JSON, and POSTed to the printer's
-`webrtc_local` service; video then flows peer-to-peer over the LAN. Token-era
-firmware is detected automatically via the printer's telemetry channel.
+The widget is a QML Plasmoid that embeds a self-contained HTML/JS viewer in a
+`QtWebEngineView`. The viewer speaks the printer's WebRTC signalling directly:
+it shapes an SDP offer to what the firmware expects, base64-encodes it as JSON,
+and POSTs it to the printer's `webrtc_local` endpoint; video then flows over the
+LAN. On token-era firmware — detected from the `videoInfo.videoEncryption`
+feature flag on the port-9999 telemetry channel — it first requests a temporary
+video token and includes that in the signalling request. Full protocol notes and
+sources: [docs/protocol.md](docs/protocol.md).
 
-The viewer part (`src/viewer/`) works standalone in any Chromium browser too.
+A `K2CameraClient` state machine owns the session: one WebRTC connection at a
+time, a frame-freshness watchdog (`requestVideoFrameCallback`) plus inbound byte
+rate from `getStats()`, and reconnects with jittered exponential backoff (1 s
+doubling to a 30 s cap, reset after 30 s of healthy video). OFF closes the peer
+connection and releases the video. Terminal failures stop in **Error** instead
+of looping.
 
-## Requirements (planned)
+## Standalone viewer
 
-- KDE Plasma 6 (X11 or Wayland)
-- A Creality K2-series printer on the same LAN
-- QtWebEngine with H.264 support (default on Arch; other distros vary — the viewer reports codec problems explicitly)
+The viewer in `src/viewer/` also runs in Chromium without Plasma, which is
+useful for development and debugging:
+
+```bash
+python3 -m http.server 8123 -d src/viewer
+# open http://localhost:8123/viewer.html in Chromium
+```
+
+It has its own Settings panel (printer IP, mode, auto-reconnect, video fit),
+Reconnect button, Debug log, and a status line showing byte rate, last-frame age
+and reconnect count. The widget packages a generated single-file build of the
+same viewer at `src/plasmoid/contents/ui/viewer.html` (gitignored).
+
+## Development
+
+From the repository root:
+
+```bash
+# rebuild the packaged single-file viewer from src/viewer/*.mjs + viewer.html
+./scripts/sync-viewer.sh
+
+# protocol-layer unit tests (19 tests; CI uses Node 22)
+node --test tests/
+
+# QML lint
+qmllint src/plasmoid/contents/ui/main.qml \
+       src/plasmoid/contents/config/config.qml \
+       src/plasmoid/contents/config/configGeneral.qml
+
+# build the release archive
+(cd src/plasmoid && zip -r ../../com.github.k2camerawidget.plasmoid metadata.json contents)
+```
+
+`./scripts/sync-viewer.sh` regenerates
+`src/plasmoid/contents/ui/viewer.html`; never edit that file by hand. The
+package archive `com.github.k2camerawidget.plasmoid` is a zip with
+`metadata.json` and `contents/` at its root.
+
+CI (`.github/workflows/ci.yml`) runs on pushes to `main` and on pull requests:
+one job runs `node --test tests/` on Node 22; a second job in an Arch Linux
+container runs `./scripts/sync-viewer.sh`, `qmllint` on the three QML files, and
+the packaging check (`zip` + `unzip -l`). See
+[CONTRIBUTING.md](CONTRIBUTING.md) for the development workflow and rules.
 
 ## License
 

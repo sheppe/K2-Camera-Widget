@@ -45,6 +45,9 @@ covered below.
 
 POST `http://<ip>:8000/call/webrtc_local` with `{"type":"offer","sdp":...}` (no token).
 
+On token-era firmware, port 8000 answers `{}` (no `sdp`) and delivers no video —
+use the token-era flow above.
+
 ## What the client must send (offer shaping)
 
 The printer's `webrtc_local` service expects an offer shaped like Creality Print's:

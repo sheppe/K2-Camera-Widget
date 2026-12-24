@@ -1,5 +1,10 @@
 # K2 Camera Widget — Master Implementation Plan
 
+**Status (2026-12-24):** Implemented and shipped as v0.1.0. This document is
+retained as the historical build record; see [README.md](../README.md) for
+current usage and [docs/compat-matrix.md](compat-matrix.md) for validation
+results.
+
 > **For Hermes:** Use subagent-driven-development skill to implement this plan phase-by-phase.
 
 **Goal:** A KDE Plasma 6 desktop widget (Plasmoid) that shows a live H.264 view of a Creality K2-series printer camera, with an on/off toggle that fully disconnects from the camera when off. The feed must be **stall-proof**: if the stream freezes or drops, the widget detects it and recovers automatically — Creality Print's regular lock-ups are a known failure mode this project exists to avoid.
