@@ -521,7 +521,11 @@ window.k2 = {
     const oldHost = config.host;
     const oldMode = config.mode;
     applyConfig(next, { persist: false });
-    if (!oldHost && config.host && client.state === 'error') client.setState('idle');
+    // Any host or mode change clears a terminal error so the widget returns
+    // to idle (Off) and can be switched on again against the new address.
+    if ((oldHost !== config.host || oldMode !== config.mode) && client.state === 'error') {
+      client.setState('idle');
+    }
     const active = ACTIVE_STATES.includes(client.state);
     if (active && (oldHost !== config.host || oldMode !== config.mode)) {
       if (!config.host) {

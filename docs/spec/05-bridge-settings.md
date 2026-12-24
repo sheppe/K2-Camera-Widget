@@ -162,7 +162,7 @@ PlasmoidItem {
 
         function cancelSetup() {
             hideSetup()
-            if (setupButton.visible) setupButton.forceActiveFocus()
+            setupButton.forceActiveFocus()
         }
 
         function saveSetup() {
@@ -270,9 +270,7 @@ PlasmoidItem {
             Row {
                 anchors.verticalCenter: parent.verticalCenter
                 x: Kirigami.Units.smallSpacing
-                width: parent.width - (setupButton.visible
-                    ? setupButton.width + Kirigami.Units.smallSpacing * 3
-                    : Kirigami.Units.smallSpacing * 2)
+                width: parent.width - (setupButton.width + Kirigami.Units.smallSpacing * 3)
                 spacing: Kirigami.Units.smallSpacing
 
                 PlasmaComponents3.Label {
@@ -298,7 +296,6 @@ PlasmoidItem {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.rightMargin: Kirigami.Units.smallSpacing
-                visible: !String(plasmoid.configuration.printerIp || "").trim()
                 icon.name: "configure"
                 text: i18n("Set IP…")
                 display: QQC2.AbstractButton.TextBesideIcon
