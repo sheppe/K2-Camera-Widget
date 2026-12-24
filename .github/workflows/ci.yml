@@ -37,5 +37,5 @@ jobs:
                  src/plasmoid/contents/config/configGeneral.qml
       - name: Package check
         run: |
-          (cd src/plasmoid && zip -r ../../com.github.k2camerawidget.plasmoid metadata.json contents)
+          (cd src/plasmoid && zip -r ../../com.github.k2camerawidget.plasmoid metadata.json contents && zip -qj ../../com.github.k2camerawidget.plasmoid ../../LICENSE)
           unzip -l com.github.k2camerawidget.plasmoid

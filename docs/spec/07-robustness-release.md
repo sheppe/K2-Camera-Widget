@@ -77,7 +77,7 @@ jobs:
                  src/plasmoid/contents/config/configGeneral.qml
       - name: Package check
         run: |
-          (cd src/plasmoid && zip -r ../../com.github.k2camerawidget.plasmoid metadata.json contents)
+          (cd src/plasmoid && zip -r ../../com.github.k2camerawidget.plasmoid metadata.json contents && zip -qj ../../com.github.k2camerawidget.plasmoid ../../LICENSE)
           unzip -l com.github.k2camerawidget.plasmoid
 ```
 
@@ -141,11 +141,11 @@ Make it executable: `chmod +x scripts/install.sh`
 cd ~/projects/K2-Camera-Widget
 node --test tests/
 ./scripts/sync-viewer.sh
-(cd src/plasmoid && zip -r ../../com.github.k2camerawidget.plasmoid metadata.json contents)
+(cd src/plasmoid && zip -r ../../com.github.k2camerawidget.plasmoid metadata.json contents && zip -qj ../../com.github.k2camerawidget.plasmoid ../../LICENSE)
 ls -la *.plasmoid
 ```
 
-Expected: tests green; a `.plasmoid` package file exists in the repo root with `metadata.json` at the archive root (verify with `unzip -l`). Note: `kpackagetool6 --pack` no longer exists in kpackage 6.33+ — packaging is a plain zip of the package directory.
+Expected: tests green; a `.plasmoid` package file exists in the repo root with `metadata.json` and `LICENSE` at the archive root (verify with `unzip -l`). Note: `kpackagetool6 --pack` no longer exists in kpackage 6.33+ — packaging is a plain zip of the package directory.
 
 **B2 — Commit everything and tag**
 

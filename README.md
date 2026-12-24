@@ -138,13 +138,13 @@ qmllint src/plasmoid/contents/ui/main.qml \
        src/plasmoid/contents/config/configGeneral.qml
 
 # build the release archive
-(cd src/plasmoid && zip -r ../../com.github.k2camerawidget.plasmoid metadata.json contents)
+(cd src/plasmoid && zip -r ../../com.github.k2camerawidget.plasmoid metadata.json contents && zip -qj ../../com.github.k2camerawidget.plasmoid ../../LICENSE)
 ```
 
 `./scripts/sync-viewer.sh` regenerates
 `src/plasmoid/contents/ui/viewer.html`; never edit that file by hand. The
 package archive `com.github.k2camerawidget.plasmoid` is a zip with
-`metadata.json` and `contents/` at its root.
+`metadata.json`, `contents/` and `LICENSE` at its root.
 
 CI (`.github/workflows/ci.yml`) runs on pushes to `main` and on pull requests:
 one job runs `node --test tests/` on Node 22; a second job in an Arch Linux

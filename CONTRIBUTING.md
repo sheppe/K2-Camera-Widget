@@ -24,10 +24,10 @@ python3 -m http.server 8123 -d src/viewer
 ## Packaging and CI
 
 `kpackagetool6 --pack` does not exist in kpackage 6.33+, so the release archive
-is a plain zip with `metadata.json` and `contents/` at its root:
+is a plain zip with `metadata.json`, `contents/` and `LICENSE` at its root:
 
 ```bash
-(cd src/plasmoid && zip -r ../../com.github.k2camerawidget.plasmoid metadata.json contents)
+(cd src/plasmoid && zip -r ../../com.github.k2camerawidget.plasmoid metadata.json contents && zip -qj ../../com.github.k2camerawidget.plasmoid ../../LICENSE)
 unzip -l com.github.k2camerawidget.plasmoid
 ```
 
