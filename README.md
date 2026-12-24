@@ -16,9 +16,13 @@ printer when switched off.
   reconnects with capped backoff. Terminal errors (no H.264 decoder, token
   rejected, repeated no-media attempts) stop retrying and stay in **Error**
   until you act.
-- **First-run setup in the widget.** Until a printer IP is stored, the status
-  bar shows `Set printer IP to start` and a **Set IP…** button; saving the
-  address applies it to the running viewer immediately.
+- **Set IP in the widget, any time.** The status bar always shows a **Set IP…**
+  button; it opens an in-widget overlay prefilled with the stored address, and
+  saving persists the address and applies it to the running viewer immediately.
+  Until a printer IP is stored, the status bar also shows the hint
+  `Set printer IP to start`. Saving a changed IP or connection mode after a
+  terminal **Error** clears the error back to **Off** so the Camera switch can
+  be used again.
 - **Native Plasma widget.** Add via **Add Widgets**, move and snap in Edit Mode,
   and resize like any other Plasma widget.
 - **Models:** K2, K2 Plus and K2 Pro share the WebRTC protocol (see
@@ -27,9 +31,11 @@ printer when switched off.
 
 ## Quick start
 
-1. **Install the widget** from a clone of this repository:
+1. **Clone and install the widget:**
 
    ```bash
+   git clone https://github.com/sheppe/K2-Camera-Widget.git
+   cd K2-Camera-Widget
    ./scripts/install.sh
    ```
 
@@ -44,11 +50,17 @@ printer when switched off.
 
    Then add **K2 Camera Widget** from **Add Widgets**.
 
-2. **Set the printer IP.** On first run the status bar shows
-   `Set printer IP to start` with a **Set IP…** button. Click it, enter the
-   printer's LAN address (for example `192.168.1.50`, no `http://` and no port),
-   and click **Save**. The same address can be set under right-click →
-   **Configure**.
+2. **Set the printer IP.** The status bar always has a **Set IP…** button; on
+   first run it also shows the hint `Set printer IP to start`. Click
+   **Set IP…**, enter the printer's LAN address (for example `192.168.1.50`, no
+   `http://` and no port), and click **Save**. The overlay is prefilled with the
+   current address each time it opens, so a mistyped IP can be corrected at any
+   time. Saving a changed IP (or connection mode) after a terminal **Error**
+   clears the error to **Off** so the Camera switch works again; while
+   connecting or live, a changed IP or mode reconnects straight away, and while
+   idle it is just stored. The address can also be set under right-click →
+   **Configure**, though the always-visible **Set IP…** button is the reliable
+   path and the fallback when the settings dialog is unavailable.
 
 3. **Turn the camera on.** Flip the **Camera** switch in the top-right corner.
    The status bar goes **Off → Connecting… → Live**. Switching off closes the
@@ -59,8 +71,17 @@ same LAN, then try **Connection mode → Token (newer firmware)** in Configure.
 
 ## Settings
 
-Right-click the widget — this opens **Configure** directly. Settings are stored
-in the `General` KConfig group:
+Set or change the printer IP from the widget itself with the always-visible
+**Set IP…** button in the status bar: the overlay is prefilled with the stored
+address, and Save applies the change immediately (reconnecting an active
+session, clearing a terminal **Error** back to **Off**, or storing it while
+Off).
+
+Right-click the widget to open **Configure** for all settings, including
+connection mode, auto-reconnect and video fit. **Configure** is one path; the
+always-visible **Set IP…** button is the reliable one and the fallback when the
+settings dialog is unavailable on a session. Settings are stored in the
+`General` KConfig group:
 
 | Setting | Key | Values |
 |---|---|---|
