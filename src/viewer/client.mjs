@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 K2 Camera Widget contributors
+// SPDX-License-Identifier: GPL-2.0-or-later
+
 // K2CameraClient — WebRTC session manager for the Creality K2 camera.
 // Anti-freeze design (docs/PLAN.md, requirements R1-R8):
 //   * fresh RTCPeerConnection + fresh token on every connect

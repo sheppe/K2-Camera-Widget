@@ -10,7 +10,7 @@
     ],
     "Id": "com.github.k2camerawidget",
     "Version": "0.1.0",
-    "License": "MIT",
+    "License": "GPL-2.0-or-later",
     "Category": "Graphics"
   },
   "KPackageStructure": "Plasma/Applet",

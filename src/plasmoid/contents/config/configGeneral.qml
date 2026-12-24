@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 K2 Camera Widget contributors
+// SPDX-License-Identifier: GPL-2.0-or-later
+
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts

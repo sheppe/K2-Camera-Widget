@@ -12,6 +12,8 @@
 
 ```bash
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 K2 Camera Widget contributors
+# SPDX-License-Identifier: GPL-2.0-or-later
 # Inline the viewer ES modules into one packaged viewer.html.
 # The dev form (src/viewer/*) stays multi-file; the Plasmoid ships a single
 # file because module scripts are blocked on qrc:/file:// origins in Chromium.
@@ -62,6 +64,9 @@ Then make it executable: `chmod +x scripts/sync-viewer.sh`
 ### File 2: `src/plasmoid/contents/ui/main.qml` (replaces the phase 04 version)
 
 ```qml
+// SPDX-FileCopyrightText: 2026 K2 Camera Widget contributors
+// SPDX-License-Identifier: GPL-2.0-or-later
+
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
@@ -429,6 +434,9 @@ PlasmoidItem {
 ### File 3: `src/plasmoid/contents/config/config.qml`
 
 ```qml
+// SPDX-FileCopyrightText: 2026 K2 Camera Widget contributors
+// SPDX-License-Identifier: GPL-2.0-or-later
+
 import org.kde.plasma.configuration
 
 // source must be absolute: the shell's dialog resolves item.source against its
@@ -446,6 +454,8 @@ ConfigModel {
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: 2026 K2 Camera Widget contributors -->
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
 <kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
       xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0
@@ -471,6 +481,9 @@ ConfigModel {
 ### File 5: `src/plasmoid/contents/config/configGeneral.qml`
 
 ```qml
+// SPDX-FileCopyrightText: 2026 K2 Camera Widget contributors
+// SPDX-License-Identifier: GPL-2.0-or-later
+
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts

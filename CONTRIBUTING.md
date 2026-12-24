@@ -40,6 +40,10 @@ CI (`.github/workflows/ci.yml`) runs on pushes to `main` and on pull requests:
 ## Rules
 
 - Conventional commits (`feat:`, `fix:`, `chore:`, `docs:`).
+- Contributions are accepted under the project license, GPL-2.0-or-later:
+  opening a pull request confirms you have the right to license your change
+  under those terms. New source files should carry the two SPDX header lines
+  used across the repository (REUSE style).
 - PRs into `main`; CI must pass.
 - Protocol facts belong in `docs/protocol.md`. The reference implementation
   (geckotdf/Creality-K2-Camera-Fix) is unlicensed: this repository's code is

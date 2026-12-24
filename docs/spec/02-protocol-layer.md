@@ -11,6 +11,9 @@
 ### File 1: `src/viewer/signalling.mjs`
 
 ```js
+// SPDX-FileCopyrightText: 2026 K2 Camera Widget contributors
+// SPDX-License-Identifier: GPL-2.0-or-later
+
 // Pure protocol helpers for Creality K2 camera WebRTC signalling.
 // No DOM, no fetch — usable from Node (tests) and browsers.
 
@@ -144,6 +147,9 @@ export function sanitizeAnswerSdp(sdp) {
 ### File 2: `src/viewer/telemetry.mjs`
 
 ```js
+// SPDX-FileCopyrightText: 2026 K2 Camera Widget contributors
+// SPDX-License-Identifier: GPL-2.0-or-later
+
 // Helpers for the printer's port-9999 control/telemetry channel.
 import { formatHost } from './signalling.mjs';
 
@@ -216,11 +222,35 @@ export function requestVideoToken(host, timeoutMs = 7000) {
     });
   });
 }
+
+// Probe http://<host>/info — reports videoPort, wssPort and firmware version.
+// Used to prefer the right token-era port; returns {} on any failure.
+export async function fetchPrinterInfo(host, timeoutMs = 1500) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(`http://${formatHost(host)}/info`, { signal: controller.signal });
+    if (!response.ok) return {};
+    const info = await response.json();
+    return {
+      videoPort: Number(info.videoPort) || 0,
+      wssPort: Number(info.wssPort) || 0,
+      version: String(info.version || ''),
+    };
+  } catch {
+    return {};
+  } finally {
+    clearTimeout(timer);
+  }
+}
 ```
 
 ### File 3: `tests/signalling.test.mjs`
 
 ```js
+// SPDX-FileCopyrightText: 2026 K2 Camera Widget contributors
+// SPDX-License-Identifier: GPL-2.0-or-later
+
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -367,6 +397,13 @@ test('requestVideoToken rejects when the printer is unreachable',
   async () => {
     await assert.rejects(() => requestVideoToken('127.0.0.1', 1500), /9999|cannot reach/);
   });
+
+import { fetchPrinterInfo } from '../src/viewer/telemetry.mjs';
+
+test('fetchPrinterInfo returns empty object when unreachable', async () => {
+  const info = await fetchPrinterInfo('127.0.0.1', 500);
+  assert.deepEqual(info, {});
+});
 ```
 
 ## Verification

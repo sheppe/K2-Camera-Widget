@@ -11,7 +11,7 @@ results.
 
 **Architecture:** A thin QML Plasmoid embeds a `QtWebEngineView` (Chromium) loading a single-file vanilla-JS viewer. The viewer speaks the printer's proprietary WebRTC signalling on the LAN. Protocol logic lives in dependency-free ES modules, unit-tested in Node, reusable in any browser. QML ↔ viewer communicate via QWebChannel; settings persist via KConfig.
 
-**Tech Stack:** QML (Plasma 6 Plasmoid API), QtWebEngine (Chromium WebRTC + H.264), vanilla JS ES modules (no build step), Node ≥ 20 `node:test`, `kpackagetool6`, GitHub Actions, MIT license.
+**Tech Stack:** QML (Plasma 6 Plasmoid API), QtWebEngine (Chromium WebRTC + H.264), vanilla JS ES modules (no build step), Node ≥ 20 `node:test`, `kpackagetool6`, GitHub Actions, GPL-2.0-or-later license.
 
 ---
 

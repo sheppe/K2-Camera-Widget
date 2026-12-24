@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 K2 Camera Widget contributors
+# SPDX-License-Identifier: GPL-2.0-or-later
 # Inline the viewer ES modules into one packaged viewer.html.
 # The dev form (src/viewer/*) stays multi-file; the Plasmoid ships a single
 # file because module scripts are blocked on qrc:/file:// origins in Chromium.

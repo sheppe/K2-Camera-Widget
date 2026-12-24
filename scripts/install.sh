@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 K2 Camera Widget contributors
+# SPDX-License-Identifier: GPL-2.0-or-later
 # Install (or upgrade) the K2 Camera Widget plasmoid.
 set -euo pipefail
 cd "$(dirname "$0")/.."

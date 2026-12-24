@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 K2 Camera Widget contributors
+// SPDX-License-Identifier: GPL-2.0-or-later
+
 // Pure protocol helpers for Creality K2 camera WebRTC signalling.
 // No DOM, no fetch — usable from Node (tests) and browsers.
 

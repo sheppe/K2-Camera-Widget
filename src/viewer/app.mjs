@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 K2 Camera Widget contributors
+// SPDX-License-Identifier: GPL-2.0-or-later
+
 import { K2CameraClient } from './client.mjs';
 
 const $ = id => document.getElementById(id);

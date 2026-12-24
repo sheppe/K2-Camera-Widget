@@ -154,6 +154,8 @@ the packaging check (`zip` + `unzip -l`). See
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+GPL-2.0-or-later — see [LICENSE](LICENSE). You can use, study, share and
+modify the widget freely; if you distribute a modified version it must stay
+under the same license.
 
 Unofficial community project, not affiliated with or endorsed by Creality.

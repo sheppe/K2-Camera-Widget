@@ -11,6 +11,9 @@
 ### File 1: `src/viewer/client.mjs`
 
 ```js
+// SPDX-FileCopyrightText: 2026 K2 Camera Widget contributors
+// SPDX-License-Identifier: GPL-2.0-or-later
+
 // K2CameraClient — WebRTC session manager for the Creality K2 camera.
 // Anti-freeze design (docs/PLAN.md, requirements R1-R8):
 //   * fresh RTCPeerConnection + fresh token on every connect
@@ -341,6 +344,9 @@ function waitForIce(pc, timeoutMs = 3000) {
 ### File 2: `src/viewer/app.mjs`
 
 ```js
+// SPDX-FileCopyrightText: 2026 K2 Camera Widget contributors
+// SPDX-License-Identifier: GPL-2.0-or-later
+
 import { K2CameraClient } from './client.mjs';
 
 const $ = id => document.getElementById(id);
@@ -553,6 +559,8 @@ if (config.host && new URLSearchParams(location.search).get('autoconnect') === '
 
 ```html
 <!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 K2 Camera Widget contributors -->
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
 <html lang="en">
 <head>
 <meta charset="utf-8">

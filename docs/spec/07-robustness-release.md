@@ -38,6 +38,9 @@ Expected: no output (all sessions closed). The widget status bar shows `off`.
 ### File 1: `.github/workflows/ci.yml`
 
 ```yaml
+# SPDX-FileCopyrightText: 2026 K2 Camera Widget contributors
+# SPDX-License-Identifier: GPL-2.0-or-later
+
 name: CI
 
 on:
@@ -82,6 +85,8 @@ jobs:
 
 ```bash
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 K2 Camera Widget contributors
+# SPDX-License-Identifier: GPL-2.0-or-later
 # Install (or upgrade) the K2 Camera Widget plasmoid.
 set -euo pipefail
 cd "$(dirname "$0")/.."
