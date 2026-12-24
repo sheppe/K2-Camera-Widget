@@ -470,7 +470,7 @@ function start() {
   if (!config.host) {
     settingsPanel.hidden = false;
     client.setState('error', document.body.classList.contains('embedded')
-      ? 'Set printer IP: right-click → Configure'
+      ? 'Set printer IP: click Set IP…'
       : 'Set the printer IP in Settings');
     return;
   }

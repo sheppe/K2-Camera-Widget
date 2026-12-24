@@ -63,6 +63,7 @@ Then make it executable: `chmod +x scripts/sync-viewer.sh`
 
 ```qml
 import QtQuick
+import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import QtWebEngine
 import org.kde.kirigami as Kirigami
@@ -172,7 +173,7 @@ PlasmoidItem {
                         const unconfigured = root.feedState === "idle" &&
                             !String(plasmoid.configuration.printerIp || "").trim()
                         statusDetail.text = String(s.detail || "") ||
-                            (unconfigured ? i18n("Set printer IP: right-click → Configure") : "")
+                            (unconfigured ? i18n("Set printer IP to start") : "")
                         toggleSwitch.checked = (s.state === "connecting" || s.state === "live" ||
                                                 s.state === "stalled" || s.state === "reconnecting" ||
                                                 s.state === "offline")
@@ -217,7 +218,9 @@ PlasmoidItem {
             Row {
                 anchors.verticalCenter: parent.verticalCenter
                 x: Kirigami.Units.smallSpacing
-                width: parent.width - Kirigami.Units.smallSpacing * 2
+                width: parent.width - (setupButton.visible
+                    ? setupButton.width + Kirigami.Units.smallSpacing * 3
+                    : Kirigami.Units.smallSpacing * 2)
                 spacing: Kirigami.Units.smallSpacing
 
                 PlasmaComponents3.Label {
@@ -236,6 +239,63 @@ PlasmoidItem {
                     elide: Text.ElideRight
                     maximumLineCount: 1
                 }
+            }
+
+            PlasmaComponents3.ToolButton {
+                id: setupButton
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.rightMargin: Kirigami.Units.smallSpacing
+                visible: !String(plasmoid.configuration.printerIp || "").trim()
+                icon.name: "configure"
+                text: i18n("Set IP…")
+                display: QQC2.AbstractButton.TextBesideIcon
+                onClicked: setupDialog.open()
+                Accessible.name: i18n("Set printer IP address")
+            }
+        }
+    }
+
+    QQC2.Dialog {
+        id: setupDialog
+        title: i18n("Set Printer IP")
+        modal: true
+        standardButtons: QQC2.DialogButtonBox.Ok | QQC2.DialogButtonBox.Cancel
+        width: Kirigami.Units.gridUnit * 22
+        height: Kirigami.Units.gridUnit * 11
+
+        onOpened: {
+            setupField.text = String(plasmoid.configuration.printerIp || "")
+            setupField.forceActiveFocus()
+        }
+        onAccepted: {
+            const value = setupField.text.trim()
+            if (value) {
+                plasmoid.configuration.printerIp = value
+                if (typeof plasmoid.configuration.writeConfig === "function") {
+                    plasmoid.configuration.writeConfig()
+                }
+            }
+        }
+
+        contentItem: ColumnLayout {
+            spacing: Kirigami.Units.smallSpacing
+
+            PlasmaComponents3.TextField {
+                id: setupField
+                Layout.fillWidth: true
+                placeholderText: i18n("e.g. 192.168.1.50")
+                validator: RegularExpressionValidator {
+                    regularExpression: /^[0-9A-Za-z.:\-\[\]]*$/
+                }
+                onAccepted: setupDialog.accept()
+            }
+            PlasmaComponents3.Label {
+                Layout.fillWidth: true
+                text: i18n("The printer's LAN address only — no http:// and no port.")
+                font.pointSize: Kirigami.Theme.smallFont.pointSize
+                opacity: 0.7
+                wrapMode: Text.Wrap
             }
         }
     }

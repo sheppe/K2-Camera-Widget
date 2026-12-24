@@ -106,3 +106,24 @@ Owner opens dialog: right-click widget (opens Configure directly now).
 - v0.1.0 tag/release not cut yet.
 - Owner gate items from earlier rounds (mode matrix, soak, stall drills) — postponed while
   config dialog is being fixed.
+
+## Session 2 (resumed after shutdown) — in-widget IP entry shipped as the unblock
+- Widget was NOT on the desktop (`appletsrc` has no k2 applet entry) — owner had removed it.
+- Real dialog diagnosis deepened: `AppletConfiguration.qml` root is a plain `Rectangle`; rows push
+  pages into the SHELL-provided `app.pageStack` (`app` is a context property = shell ApplicationItem).
+  Every General open still throws `PageRow.qml:1009/506 TypeError` (null page from initPage) for
+  plain-FormLayout, KCM.SimpleKCM, relative AND absolute (`Qt.resolvedUrl`) sources alike; owner
+  also reports stock tabs don't refresh — i.e. the dialog stack is broken in this session, not our page.
+  Journal shows none of bug 513732's "ApplicationItem unavailable / component versioning" chain,
+  and ~/.cache/qmlcache does not exist — different mechanism. Config reset (bug 513732 workaround,
+  backup appletsrc+plasmashellrc first) remains an UNTRIED option needing owner consent.
+- **Shipped (working path independent of the dialog):** first-run in-widget IP entry —
+  `main.qml`: status-bar `ToolButton "Set IP…"` (visible only while `printerIp` empty) opens a
+  `QQC2.Dialog` with IP `TextField` + validator; OK writes `plasmoid.configuration.printerIp` +
+  `writeConfig()` (KConfig; triggers onPrinterIpChanged → pushConfig → viewer setConfig).
+  Hints updated: bar shows "Set printer IP to start" (F-03 text), viewer embedded error
+  "Set printer IP: click Set IP…". Specs 03+05 spliced; qmllint OK; tests 19/19; installed==source.
+- NEXT for owner: add K2 Camera Widget to desktop → use "Set IP…" button (no dialog needed).
+- NEXT for dev: (a) verify owner's run; (b) optional: ask owner about config-reset workaround for
+  the plasma dialog (backup first); (c) file findings on bugs.kde.org or check if 6.8.5 fixed it;
+  (d) README: document the in-widget first-run field; (e) cut v0.1.0 after live confirmation.
