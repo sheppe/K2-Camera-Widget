@@ -127,3 +127,11 @@ Owner opens dialog: right-click widget (opens Configure directly now).
 - NEXT for dev: (a) verify owner's run; (b) optional: ask owner about config-reset workaround for
   the plasma dialog (backup first); (c) file findings on bugs.kde.org or check if 6.8.5 fixed it;
   (d) README: document the in-widget first-run field; (e) cut v0.1.0 after live confirmation.
+
+## Session 3 — Round 6 closed (team: researcher + software-engineer)
+- **Researcher memo** `docs/research/plasmoid-dialog.md`: root-child QQC2.Dialog is a silent no-op when its parentItem has no window (`QQuickPopup::setVisible` early return; panel applets never parent the PlasmoidItem root). Desktop containment DOES parent the root; harness shows root-child dialog opens there → owner's desktop no-show formally unresolved (click not firing? panel? 6.8 desktop specifics). Verdict: overlay is robust everywhere.
+- **3e48b14 (engineer): Set IP overlay** inside fullRepresentation: FocusScope scrim+card, validated field, inline empty-error, Enter=save, Esc=cancel (root Keys handler), save writes KConfig+writeConfig. Harness-passed; qmllint OK.
+- **cbad03c (engineer, round 6b): QML id-scoping fix** — root-level pushConfig() referenced webView (id inside fullRepresentation component) → ReferenceError on every KConfig change (viewer never got updated host). Fix: pushConfig + Connections moved into fullRepresentation (widgetView scope). Pre/post harness verified (runJavaScript setConfig fires on config change). qmllint OK.
+- Specs: 05 spliced twice (3e48b14, cbad03c). Installed==source (main.qml + viewer.html). Commits: 3e48b14, f102d6b, 1635b54, 9fc70d5, cbad03c, c6aeed8.
+- **OWNER TEST PENDING:** restart plasmashell (or re-add widget) → Set IP… button → overlay card → 192.168.86.58 → Save → hint clears → Camera switch → Live.
+- Still open: Plasma applet-settings dialog broken session-wide (workaround/reset untouched); v0.1.0 tag; mode matrix/soak.
