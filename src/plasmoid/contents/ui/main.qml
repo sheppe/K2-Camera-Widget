@@ -57,11 +57,56 @@ PlasmoidItem {
     }
 
     fullRepresentation: Item {
+        id: widgetView
+
         anchors.fill: parent
         Layout.minimumWidth: Kirigami.Units.gridUnit * 16
         Layout.minimumHeight: Kirigami.Units.gridUnit * 11
         Layout.preferredWidth: Kirigami.Units.gridUnit * 24
         Layout.preferredHeight: Kirigami.Units.gridUnit * 16
+
+        property bool setupOpen: false
+
+        // Handle Escape at the fullRepresentation root so it still cancels
+        // if focus has tabbed out of the overlay onto underlying controls.
+        Keys.onEscapePressed: function (event) {
+            if (!widgetView.setupOpen)
+                return
+            event.accepted = true
+            widgetView.cancelSetup()
+        }
+
+        function openSetup() {
+            setupField.text = String(plasmoid.configuration.printerIp || "")
+            setupError.visible = false
+            setupOpen = true
+            setupField.forceActiveFocus()
+        }
+
+        function hideSetup() {
+            setupOpen = false
+            setupError.visible = false
+            setupField.text = ""
+        }
+
+        function cancelSetup() {
+            hideSetup()
+            if (setupButton.visible) setupButton.forceActiveFocus()
+        }
+
+        function saveSetup() {
+            const value = setupField.text.trim()
+            if (!value) {
+                setupError.visible = true
+                setupField.forceActiveFocus()
+                return
+            }
+            plasmoid.configuration.printerIp = value
+            if (typeof plasmoid.configuration.writeConfig === "function") {
+                plasmoid.configuration.writeConfig()
+            }
+            hideSetup()
+        }
 
         WebEngineView {
             id: webView
@@ -186,52 +231,118 @@ PlasmoidItem {
                 icon.name: "configure"
                 text: i18n("Set IP…")
                 display: QQC2.AbstractButton.TextBesideIcon
-                onClicked: setupDialog.open()
+                onClicked: widgetView.openSetup()
                 Accessible.name: i18n("Set printer IP address")
             }
         }
-    }
 
-    QQC2.Dialog {
-        id: setupDialog
-        title: i18n("Set Printer IP")
-        modal: true
-        standardButtons: QQC2.DialogButtonBox.Ok | QQC2.DialogButtonBox.Cancel
-        width: Kirigami.Units.gridUnit * 22
-        height: Kirigami.Units.gridUnit * 11
+        // In-widget modal overlay. A QQC2.Dialog declared under the
+        // PlasmoidItem root has no window to resolve (only fullRepresentation
+        // is reparented into the containment), so it silently never opens.
+        // This surface lives in the same item tree as the web view and
+        // therefore renders and takes focus without any window lookup.
+        FocusScope {
+            id: setupOverlay
+            anchors.fill: parent
+            z: 100
+            visible: widgetView.setupOpen
+            focus: true
 
-        onOpened: {
-            setupField.text = String(plasmoid.configuration.printerIp || "")
-            setupField.forceActiveFocus()
-        }
-        onAccepted: {
-            const value = setupField.text.trim()
-            if (value) {
-                plasmoid.configuration.printerIp = value
-                if (typeof plasmoid.configuration.writeConfig === "function") {
-                    plasmoid.configuration.writeConfig()
+            onVisibleChanged: {
+                if (visible)
+                    setupField.forceActiveFocus()
+            }
+
+            Rectangle {
+                anchors.fill: parent
+                color: Qt.rgba(Kirigami.Theme.backgroundColor.r,
+                               Kirigami.Theme.backgroundColor.g,
+                               Kirigami.Theme.backgroundColor.b, 0.8)
+
+                // Swallow pointer and wheel input so the widget beneath
+                // stays inert while the entry surface is open.
+                MouseArea {
+                    anchors.fill: parent
+                    acceptedButtons: Qt.AllButtons
+                    hoverEnabled: true
+                    onWheel: function (wheel) { wheel.accepted = true }
                 }
             }
-        }
 
-        contentItem: ColumnLayout {
-            spacing: Kirigami.Units.smallSpacing
+            Rectangle {
+                id: setupCard
+                anchors.centerIn: parent
+                width: Math.min(parent.width - Kirigami.Units.gridUnit * 2,
+                                Kirigami.Units.gridUnit * 22)
+                height: setupLayout.implicitHeight + Kirigami.Units.largeSpacing * 2
+                radius: Kirigami.Units.smallSpacing
+                color: Kirigami.Theme.backgroundColor
+                border.width: 1
+                border.color: Qt.rgba(Kirigami.Theme.textColor.r,
+                                      Kirigami.Theme.textColor.g,
+                                      Kirigami.Theme.textColor.b, 0.25)
 
-            PlasmaComponents3.TextField {
-                id: setupField
-                Layout.fillWidth: true
-                placeholderText: i18n("e.g. 192.168.1.50")
-                validator: RegularExpressionValidator {
-                    regularExpression: /^[0-9A-Za-z.:\-\[\]]*$/
+                ColumnLayout {
+                    id: setupLayout
+                    anchors.fill: parent
+                    anchors.margins: Kirigami.Units.largeSpacing
+                    spacing: Kirigami.Units.smallSpacing
+
+                    PlasmaComponents3.Label {
+                        Layout.fillWidth: true
+                        text: i18n("Set Printer IP")
+                        font.weight: Font.Bold
+                    }
+
+                    PlasmaComponents3.TextField {
+                        id: setupField
+                        Layout.fillWidth: true
+                        placeholderText: i18n("e.g. 192.168.1.50")
+                        validator: RegularExpressionValidator {
+                            regularExpression: /^[0-9A-Za-z.:\-\[\]]*$/
+                        }
+                        Accessible.name: i18n("Printer IP address")
+                        onAccepted: widgetView.saveSetup()
+                        onTextEdited: setupError.visible = false
+                    }
+
+                    PlasmaComponents3.Label {
+                        Layout.fillWidth: true
+                        text: i18n("The printer's LAN address only — no http:// and no port.")
+                        font.pointSize: Kirigami.Theme.smallFont.pointSize
+                        opacity: 0.7
+                        wrapMode: Text.Wrap
+                    }
+
+                    PlasmaComponents3.Label {
+                        id: setupError
+                        Layout.fillWidth: true
+                        visible: false
+                        text: i18n("Enter the printer's IP address.")
+                        color: Kirigami.Theme.negativeTextColor
+                        font.pointSize: Kirigami.Theme.smallFont.pointSize
+                        wrapMode: Text.Wrap
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Kirigami.Units.smallSpacing
+
+                        Item { Layout.fillWidth: true }
+
+                        PlasmaComponents3.Button {
+                            text: i18n("Cancel")
+                            Accessible.name: i18n("Cancel setting printer IP")
+                            onClicked: widgetView.cancelSetup()
+                        }
+
+                        PlasmaComponents3.Button {
+                            text: i18n("Save")
+                            Accessible.name: i18n("Save printer IP")
+                            onClicked: widgetView.saveSetup()
+                        }
+                    }
                 }
-                onAccepted: setupDialog.accept()
-            }
-            PlasmaComponents3.Label {
-                Layout.fillWidth: true
-                text: i18n("The printer's LAN address only — no http:// and no port.")
-                font.pointSize: Kirigami.Theme.smallFont.pointSize
-                opacity: 0.7
-                wrapMode: Text.Wrap
             }
         }
     }
