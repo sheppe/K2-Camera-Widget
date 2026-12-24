@@ -27,11 +27,6 @@ PlasmoidItem {
         }
     }
 
-    function pushConfig() {
-        if (webView.loading) return
-        webView.runJavaScript('window.k2 && window.k2.setConfig(' + JSON.stringify(currentConfig()) + ')')
-    }
-
     function stateLabel(state) {
         switch (state) {
         case 'connecting': return i18n('Connecting…')
@@ -66,6 +61,13 @@ PlasmoidItem {
         Layout.preferredHeight: Kirigami.Units.gridUnit * 16
 
         property bool setupOpen: false
+
+        // Defined here rather than on the root because webView is declared
+        // inside this fullRepresentation component's id scope.
+        function pushConfig() {
+            if (webView.loading) return
+            webView.runJavaScript('window.k2 && window.k2.setConfig(' + JSON.stringify(currentConfig()) + ')')
+        }
 
         // Handle Escape at the fullRepresentation root so it still cancels
         // if focus has tabbed out of the overlay onto underlying controls.
@@ -345,13 +347,16 @@ PlasmoidItem {
                 }
             }
         }
-    }
 
-    Connections {
-        target: plasmoid.configuration
-        function onPrinterIpChanged() { root.pushConfig() }
-        function onAutoModeChanged() { root.pushConfig() }
-        function onAutoReconnectChanged() { root.pushConfig() }
-        function onVideoFitChanged() { root.pushConfig() }
+        // Push config changes from within this component so pushConfig()
+        // can reach webView; root cannot see ids declared inside
+        // fullRepresentation.
+        Connections {
+            target: plasmoid.configuration
+            function onPrinterIpChanged() { widgetView.pushConfig() }
+            function onAutoModeChanged() { widgetView.pushConfig() }
+            function onAutoReconnectChanged() { widgetView.pushConfig() }
+            function onVideoFitChanged() { widgetView.pushConfig() }
+        }
     }
 }
