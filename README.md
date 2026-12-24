@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/logo.svg" width="132" alt="K2 Camera Widget logo">
+</p>
+
 # K2 Camera Widget
 
 A KDE Plasma 6 desktop widget that shows a live view of a Creality K2-series
