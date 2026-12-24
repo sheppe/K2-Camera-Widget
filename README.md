@@ -10,6 +10,12 @@ printer when switched off.
 
 **Status:** v0.1.0 — working; verified live on Plasma 6.8.4 / Qt 6.12 (Wayland).
 
+<p align="center">
+  <img src="assets/screenshot-live.png" width="640" alt="K2 Camera Widget showing a live view of a 3D printer's chamber, with the Camera switch on and the status bar showing Live and Set IP…">
+</p>
+
+<p align="center"><sub>Live view of the printer chamber: <strong>Camera</strong> switch on, status bar showing <strong>Live</strong> and the always-available <strong>Set IP…</strong> button.</sub></p>
+
 - **Live 1280×720 H.264 video** over the printer's local WebRTC service, directly
   over the LAN. No cloud, no Creality account, nothing installed on the printer.
 - **Real on/off switch.** OFF closes the WebRTC session (the printer stops
@@ -169,7 +175,10 @@ qmllint src/plasmoid/contents/ui/main.qml \
 `./scripts/sync-viewer.sh` regenerates
 `src/plasmoid/contents/ui/viewer.html`; never edit that file by hand. The
 package archive `com.github.k2camerawidget.plasmoid` is a zip with
-`metadata.json`, `contents/` and `LICENSE` at its root.
+`metadata.json`, `contents/` and `LICENSE` at its root. Release and store
+submission notes are in
+[docs/store-listing.md](docs/store-listing.md), with the build workflow in
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
 CI (`.github/workflows/ci.yml`) runs on pushes to `main` and on pull requests:
 one job runs `node --test tests/` on Node 22; a second job in an Arch Linux

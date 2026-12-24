@@ -31,11 +31,32 @@ is a plain zip with `metadata.json`, `contents/` and `LICENSE` at its root:
 unzip -l com.github.k2camerawidget.plasmoid
 ```
 
+Release and distribution: attach `com.github.k2camerawidget.plasmoid` to the
+GitHub release and use the KDE Store submission kit in
+[docs/store-listing.md](docs/store-listing.md) for store.kde.org.
+
 CI (`.github/workflows/ci.yml`) runs on pushes to `main` and on pull requests:
 
 - `js-tests`: `node --test tests/` on Node 22.
 - `plasmoid`: in an Arch Linux container, `./scripts/sync-viewer.sh`, `qmllint`
   on the three QML files, then the package check above.
+
+## Assets
+
+- **Logo:** the vector master is `assets/logo.svg` (SPDX `GPL-2.0-or-later`).
+  The PNG renders are generated from it; change the master, re-render, never
+  hand-edit the PNGs:
+
+  ```bash
+  rsvg-convert -w 512 -h 512 assets/logo.svg -o assets/logo-512.png
+  rsvg-convert -w 256 -h 256 assets/logo.svg -o assets/logo-256.png
+  ```
+
+- **Screenshots:** live in `assets/` with lowercase-dash names such as
+  `screenshot-live.png`.
+- **Privacy:** screenshots used in the README or the store listing must not
+  contain personal data — no IP addresses, hostnames, file paths or desktop
+  notifications. Check before committing.
 
 ## Rules
 
