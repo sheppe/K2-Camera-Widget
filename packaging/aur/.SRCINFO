@@ -1,0 +1,17 @@
+pkgbase = plasma6-applets-k2-camera-widget
+	pkgdesc = KDE Plasma 6 widget showing a live view of Creality K2-series printer cameras
+	pkgver = 0.1.0
+	pkgrel = 1
+	url = https://sheppe.github.io/K2-Camera-Widget/
+	arch = any
+	license = GPL-2.0-or-later
+	makedepends = python3
+	depends = libplasma
+	depends = kirigami
+	depends = kcmutils
+	depends = qt6-declarative
+	depends = qt6-webengine
+	source = plasma6-applets-k2-camera-widget-0.1.0.tar.gz::https://github.com/sheppe/K2-Camera-Widget/archive/refs/tags/v0.1.0.tar.gz
+	sha256sums = b73683cb6694529846a784130ac6bf412809607c19d2212b5f01098c4185a5f8
+
+pkgname = plasma6-applets-k2-camera-widget

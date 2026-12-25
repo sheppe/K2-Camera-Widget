@@ -1,0 +1,28 @@
+# Maintainer: sheppe <sheppe@users.noreply.github.com>
+
+pkgname=plasma6-applets-k2-camera-widget
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="KDE Plasma 6 widget showing a live view of Creality K2-series printer cameras"
+arch=('any')
+url="https://sheppe.github.io/K2-Camera-Widget/"
+license=('GPL-2.0-or-later')
+depends=('libplasma' 'kirigami' 'kcmutils' 'qt6-declarative' 'qt6-webengine')
+makedepends=('python3')
+source=("$pkgname-$pkgver.tar.gz::https://github.com/sheppe/K2-Camera-Widget/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('b73683cb6694529846a784130ac6bf412809607c19d2212b5f01098c4185a5f8')
+
+build() {
+  cd "K2-Camera-Widget-$pkgver"
+  # Inline the four viewer modules into the single-file viewer.html the
+  # Plasmoid ships (the file is generated, not committed to git).
+  bash ./scripts/sync-viewer.sh
+}
+
+package() {
+  cd "K2-Camera-Widget-$pkgver"
+  local plasmoid="$pkgdir/usr/share/plasma/plasmoids/com.github.k2camerawidget"
+  install -dm755 "$plasmoid"
+  cp -r --no-preserve=ownership src/plasmoid/metadata.json src/plasmoid/contents "$plasmoid/"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}
