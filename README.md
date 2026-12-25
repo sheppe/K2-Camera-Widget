@@ -37,8 +37,11 @@ printer when switched off.
 - **Native Plasma widget.** Add via **Add Widgets**, move and snap in Edit Mode,
   and resize like any other Plasma widget.
 - **Models:** K2, K2 Plus and K2 Pro share the WebRTC protocol (see
-  [docs/protocol.md](docs/protocol.md)); K2 SE is unconfirmed. Live validation
-  was done on a K2 Pro (see [docs/compat-matrix.md](docs/compat-matrix.md)).
+  [docs/protocol.md](docs/protocol.md)); K2 SE has no built-in camera. Community
+  reports put the same camera stack on K1 / K1 Max (firmware 1.3.5.22+), K1C,
+  K1 SE (with camera), Creality Hi, Ender-3 V4 and SPARKX i7 — see
+  [docs/research/other-printers.md](docs/research/other-printers.md). Live
+  validation was done on a K2 Pro (see [docs/compat-matrix.md](docs/compat-matrix.md)).
 
 ## Quick start
 
