@@ -781,6 +781,45 @@
   }
   .validated { color: var(--live); }
 
+  .also {
+    margin-top: 4px;
+    padding-top: 16px;
+    border-top: 1px solid var(--hairline);
+  }
+  .also-title {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    line-height: 1.4;
+    text-transform: uppercase;
+    color: var(--text-faint);
+  }
+  .also-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .also-list li {
+    padding: 4px 10px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    color: var(--text-soft);
+  }
+  .also-qual { color: var(--text-faint); font-size: 0.75rem; }
+  .also-note {
+    margin: 10px 0 0;
+    font-size: 0.8125rem;
+    line-height: 1.55;
+    color: var(--text-muted);
+  }
+
   .section-foot {
     margin: 22px 0 0;
     font-size: 0.8125rem;
@@ -1229,8 +1268,8 @@ cd K2-Camera-Widget
     <div class="wrap">
       <header class="section-head">
         <p class="eyebrow">Compatibility and requirements</p>
-        <h2 id="compat-title">The K2 family, on Plasma 6</h2>
-        <p class="section-intro">K2, K2 Plus and K2 Pro share the WebRTC protocol. Live validation was done on a K2 Pro; K2 SE is unconfirmed.</p>
+        <h2 id="compat-title">The K2 family and other Creality printers</h2>
+        <p class="section-intro">K2, K2 Plus and K2 Pro share the WebRTC protocol — live validation was done on a K2 Pro. Several other Creality printers are reported to run the same camera stack; K2 SE has no built-in camera.</p>
       </header>
 
       <div class="compat-grid">
@@ -1251,9 +1290,23 @@ cd K2-Camera-Widget
             </li>
             <li>
               <span class="model-name">K2 SE</span>
-              <span class="model-note">Unconfirmed</span>
+              <span class="model-note">No built-in camera</span>
             </li>
           </ul>
+
+          <div class="also">
+            <h4 class="also-title">Reported compatible</h4>
+            <ul class="also-list" role="list">
+              <li>K1</li>
+              <li>K1 Max</li>
+              <li>K1C</li>
+              <li>K1 SE <span class="also-qual">(with camera)</span></li>
+              <li>Creality Hi</li>
+              <li>Ender-3 V4</li>
+              <li>SPARKX i7</li>
+            </ul>
+            <p class="also-note">Community reports of the same camera stack, not yet validated with this widget. K1-family printers need firmware 1.3.5.22 or newer.</p>
+          </div>
         </div>
 
         <div class="panel" aria-labelledby="req-title">
@@ -1261,12 +1314,12 @@ cd K2-Camera-Widget
           <ul class="req-list" role="list">
             <li><strong>KDE Plasma 6</strong> on X11 or Wayland — verified on Plasma 6.8.4 / Qt 6.12 (Wayland).</li>
             <li><strong>QtWebEngine</strong> at runtime with H.264 decode support — if there is no H.264 WebRTC decoder, the widget reports an error instead of showing a black screen.</li>
-            <li><strong>A Creality K2-series printer</strong> on the same LAN.</li>
+            <li><strong>A Creality K2-series printer</strong> on the same LAN — K1, K1C, Creality Hi, Ender-3 V4 and SPARKX i7 are community-reported to work.</li>
           </ul>
         </div>
       </div>
 
-      <p class="section-foot">Protocol notes and the full compatibility matrix live in the <a href="https://github.com/sheppe/K2-Camera-Widget">repository</a>.</p>
+      <p class="section-foot">Protocol notes, the compatibility matrix and the other-printer research live in the <a href="https://github.com/sheppe/K2-Camera-Widget">repository</a>.</p>
     </div>
   </section>
 
