@@ -3,6 +3,9 @@
 Ready-to-paste listing for [store.kde.org](https://store.kde.org). Publish the
 GitHub release first so the release asset and tag URL below exist.
 
+**Live listing:** <https://www.opendesktop.org/p/2385337/> (product id 2385337,
+category Plasma 6 Applets / typeid 706, published 2026-12-25).
+
 ## Where to submit
 
 1. Sign in on store.kde.org and open **Add Product**.

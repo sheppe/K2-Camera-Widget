@@ -11,6 +11,7 @@ printer when switched off.
 **Status:** v0.1.0 — working; verified live on Plasma 6.8.4 / Qt 6.12 (Wayland).
 **Homepage:** https://sheppe.github.io/K2-Camera-Widget/
 **Support:** https://ko-fi.com/sheppe
+**KDE Store:** https://www.opendesktop.org/p/2385337/
 
 <p align="center">
   <img src="assets/screenshot-live.png" width="640" alt="K2 Camera Widget showing a live view of a 3D printer's chamber, with the Camera switch on and the status bar showing Live and Set IP…">
