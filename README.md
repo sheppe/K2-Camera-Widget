@@ -161,7 +161,7 @@ From the repository root:
 ./scripts/sync-viewer.sh
 
 # protocol-layer unit tests (19 tests; CI uses Node 22)
-node --test tests/
+node --test tests/*.test.mjs
 
 # QML lint
 qmllint src/plasmoid/contents/ui/main.qml \
@@ -181,7 +181,7 @@ submission notes are in
 [CONTRIBUTING.md](CONTRIBUTING.md).
 
 CI (`.github/workflows/ci.yml`) runs on pushes to `main` and on pull requests:
-one job runs `node --test tests/` on Node 22; a second job in an Arch Linux
+one job runs `node --test tests/*.test.mjs` on Node 22; a second job in an Arch Linux
 container runs `./scripts/sync-viewer.sh`, `qmllint` on the three QML files, and
 the packaging check (`zip` + `unzip -l`). See
 [CONTRIBUTING.md](CONTRIBUTING.md) for the development workflow and rules.

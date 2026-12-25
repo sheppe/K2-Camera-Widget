@@ -8,8 +8,8 @@
    `src/plasmoid/contents/ui/viewer.html`. Run this after any viewer change and
    before installing or packaging; never edit the generated file by hand (it is
    gitignored).
-3. `node --test tests/` — protocol-layer unit tests (19 tests; CI uses Node 22).
-4. `qmllint src/plasmoid/contents/ui/main.qml src/plasmoid/contents/config/config.qml src/plasmoid/contents/config/configGeneral.qml` — QML lint.
+3. `node --test tests/*.test.mjs` — protocol-layer unit tests (19 tests; CI uses Node 22).
+4. `qmllint src/plasmoid/contents/ui/main.qml src/plasmoid/contents/config/config.qml src/plasmoid/contents/config/configGeneral.qml` — QML lint (on Arch, use `/usr/lib/qt6/bin/qmllint`: plain `qmllint` can be the Qt 5 one).
 5. `./scripts/install.sh` — rebuilds the viewer and installs or upgrades the
    widget with `kpackagetool6 --type Plasma/Applet`. Re-add the widget on the
    desktop if plasmashell cached the old package.
@@ -37,8 +37,8 @@ GitHub release and use the KDE Store submission kit in
 
 CI (`.github/workflows/ci.yml`) runs on pushes to `main` and on pull requests:
 
-- `js-tests`: `node --test tests/` on Node 22.
-- `plasmoid`: in an Arch Linux container, `./scripts/sync-viewer.sh`, `qmllint`
+- `js-tests`: `node --test tests/*.test.mjs` on Node 22.
+- `plasmoid`: in an Arch Linux container, `./scripts/sync-viewer.sh`, `/usr/lib/qt6/bin/qmllint`
   on the three QML files, then the package check above.
 
 ## Assets

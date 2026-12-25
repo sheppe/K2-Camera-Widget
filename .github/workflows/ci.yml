@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test tests/
+      - run: node --test tests/*.test.mjs
 
   plasmoid:
     runs-on: ubuntu-latest
@@ -32,7 +32,7 @@ jobs:
         run: ./scripts/sync-viewer.sh
       - name: Lint QML
         run: |
-          qmllint src/plasmoid/contents/ui/main.qml \
+          /usr/lib/qt6/bin/qmllint src/plasmoid/contents/ui/main.qml \
                  src/plasmoid/contents/config/config.qml \
                  src/plasmoid/contents/config/configGeneral.qml
       - name: Package check

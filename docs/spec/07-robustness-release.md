@@ -56,7 +56,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test tests/
+      - run: node --test tests/*.test.mjs
 
   plasmoid:
     runs-on: ubuntu-latest
@@ -72,7 +72,7 @@ jobs:
         run: ./scripts/sync-viewer.sh
       - name: Lint QML
         run: |
-          qmllint src/plasmoid/contents/ui/main.qml \
+          /usr/lib/qt6/bin/qmllint src/plasmoid/contents/ui/main.qml \
                  src/plasmoid/contents/config/config.qml \
                  src/plasmoid/contents/config/configGeneral.qml
       - name: Package check
@@ -118,7 +118,7 @@ Make it executable: `chmod +x scripts/install.sh`
 
 1. Edit `src/viewer/*` (dev form, multi-file ES modules).
 2. `./scripts/sync-viewer.sh` — inline the modules into the packaged HTML.
-3. `node --test tests/` — protocol layer unit tests.
+3. `node --test tests/*.test.mjs` — protocol layer unit tests.
 4. `qmllint src/plasmoid/contents/ui/main.qml src/plasmoid/contents/config/*.qml` — QML sanity.
 5. `./scripts/install.sh` — reinstall/upgrade the widget; re-add it on the desktop if needed.
 
@@ -139,7 +139,7 @@ Make it executable: `chmod +x scripts/install.sh`
 
 ```bash
 cd ~/projects/K2-Camera-Widget
-node --test tests/
+node --test tests/*.test.mjs
 ./scripts/sync-viewer.sh
 (cd src/plasmoid && zip -r ../../com.github.k2camerawidget.plasmoid metadata.json contents && zip -qj ../../com.github.k2camerawidget.plasmoid ../../LICENSE)
 ls -la *.plasmoid

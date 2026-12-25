@@ -411,7 +411,7 @@ test('fetchPrinterInfo returns empty object when unreachable', async () => {
 **Step 1**
 
 ```bash
-cd ~/projects/K2-Camera-Widget && node --test tests/
+cd ~/projects/K2-Camera-Widget && node --test tests/*.test.mjs
 ```
 
 Expected: `# pass 15` (or nearby), `# fail 0`. If the skip guard applies, it prints `# skip 1`.
@@ -424,7 +424,7 @@ git add src/viewer tests && git commit -m "feat: protocol layer (signalling + te
 
 ## Definition of Done
 
-- [ ] `node --test tests/` reports 0 failures
+- [ ] `node --test tests/*.test.mjs` reports 0 failures
 - [ ] Both modules and the test file match the given contents
 - [ ] Commit made with the exact message above
 

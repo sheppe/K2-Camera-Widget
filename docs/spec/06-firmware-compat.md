@@ -117,7 +117,7 @@ Result values: `live` (video renders), `no-media` (connects but no frames),
 **Step 1 — Unit tests**
 
 ```bash
-cd ~/projects/K2-Camera-Widget && node --test tests/
+cd ~/projects/K2-Camera-Widget && node --test tests/*.test.mjs
 ```
 
 Expected: 0 failures (one additional passing test vs. phase 02).
@@ -157,7 +157,7 @@ git add src/viewer tests docs/compat-matrix.md && git commit -m "feat: firmware 
 
 ## Definition of Done
 
-- [ ] `node --test tests/` green including the new `fetchPrinterInfo` test
+- [ ] `node --test tests/*.test.mjs` green including the new `fetchPrinterInfo` test
 - [ ] Widget reaches `live` on the real printer in `auto` and `token` modes
 - [ ] `legacy` mode fails loudly (clear error text), not silently
 - [ ] `docs/compat-matrix.md` filled in with firmware version and per-mode results
