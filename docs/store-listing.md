@@ -19,7 +19,8 @@ it is submitted.
 - **Name:** `K2 Camera Widget`
 - **One-line summary:** `Live view of a Creality K2-series printer camera with an on/off toggle`
 - **License:** `GPL-2.0-or-later`
-- **Homepage:** `https://github.com/sheppe/K2-Camera-Widget`
+- **Homepage:** `https://sheppe.github.io/K2-Camera-Widget/`
+- **Source code:** `https://github.com/sheppe/K2-Camera-Widget`
 - **Version:** `0.1.0`
 - **Release URL:** `https://github.com/sheppe/K2-Camera-Widget/releases/tag/v0.1.0`
 - **Support:** `https://ko-fi.com/sheppe`
