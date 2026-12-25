@@ -66,7 +66,7 @@ jobs:
         run: |
           pacman -Syu --noconfirm --needed \
             plasma-workspace qt6-declarative qt6-webengine qt6-webchannel \
-            kpackage kirigami nodejs python3 git zip
+            kpackage kirigami nodejs python3 git zip unzip
       - uses: actions/checkout@v4
       - name: Build single-file viewer
         run: ./scripts/sync-viewer.sh
