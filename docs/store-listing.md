@@ -22,6 +22,7 @@ it is submitted.
 - **Homepage:** `https://github.com/sheppe/K2-Camera-Widget`
 - **Version:** `0.1.0`
 - **Release URL:** `https://github.com/sheppe/K2-Camera-Widget/releases/tag/v0.1.0`
+- **Support:** `https://ko-fi.com/sheppe`
 
 ### Description
 
@@ -45,10 +46,15 @@ disconnects from the printer when switched off.
   to Off so the Camera switch can be used again.
 - Native Plasma widget: add via Add Widgets, move and snap in Edit Mode, and
   resize like any other Plasma widget.
-- Models: K2, K2 Plus and K2 Pro share the WebRTC protocol; K2 SE is
-  unconfirmed. Live validation was done on a K2 Pro (firmware 1.0.0).
+- Models: K2, K2 Plus and K2 Pro share the WebRTC protocol; K2 SE has no
+  built-in camera. K1, K1 Max, K1C, K1 SE (with camera), Creality Hi,
+  Ender-3 V4 and SPARKX i7 are community-reported to work. Live validation
+  was done on a K2 Pro (firmware 1.0.0).
 - Requirements: KDE Plasma 6 on X11 or Wayland, QtWebEngine with H.264 decode
   support, and a Creality K2-series printer on the same LAN.
+
+If K2 Camera Widget is useful to you, you can support development at
+https://ko-fi.com/sheppe.
 
 GPL-2.0-or-later. Unofficial community project, not affiliated with or endorsed
 by Creality.

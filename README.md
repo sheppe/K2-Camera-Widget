@@ -10,6 +10,7 @@ printer when switched off.
 
 **Status:** v0.1.0 — working; verified live on Plasma 6.8.4 / Qt 6.12 (Wayland).
 **Homepage:** https://sheppe.github.io/K2-Camera-Widget/
+**Support:** https://ko-fi.com/sheppe
 
 <p align="center">
   <img src="assets/screenshot-live.png" width="640" alt="K2 Camera Widget showing a live view of a 3D printer's chamber, with the Camera switch on and the status bar showing Live and Set IP…">
@@ -189,6 +190,11 @@ one job runs `node --test tests/*.test.mjs` on Node 22; a second job in an Arch 
 container runs `./scripts/sync-viewer.sh`, `qmllint` on the three QML files, and
 the packaging check (`zip` + `unzip -l`). See
 [CONTRIBUTING.md](CONTRIBUTING.md) for the development workflow and rules.
+
+## Support
+
+If K2 Camera Widget is useful to you, you can support development on
+[Ko-fi](https://ko-fi.com/sheppe).
 
 ## License
 
