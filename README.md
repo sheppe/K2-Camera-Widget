@@ -9,6 +9,7 @@ printer's built-in camera, with an on/off switch that disconnects from the
 printer when switched off.
 
 **Status:** v0.1.0 — working; verified live on Plasma 6.8.4 / Qt 6.12 (Wayland).
+**Homepage:** https://sheppe.github.io/K2-Camera-Widget/
 
 <p align="center">
   <img src="assets/screenshot-live.png" width="640" alt="K2 Camera Widget showing a live view of a 3D printer's chamber, with the Camera switch on and the status bar showing Live and Set IP…">
