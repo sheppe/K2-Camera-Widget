@@ -20,7 +20,7 @@
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
 <style>
   /* ==========================================================================
-     K2 Camera Widget — homepage mockup (self-contained, no external requests)
+     K2 Camera Widget — project homepage (static, self-contained, no external requests)
      Tokens and layout mirror docs/goal/design/homepage-spec.md
      ========================================================================== */
 
@@ -375,7 +375,7 @@
   }
 
   .shot figcaption {
-    margin-top: 16px;
+    margin-top: 24px;
     max-width: 58ch;
     font-size: 0.8125rem;
     line-height: 1.55;
@@ -689,6 +689,9 @@
   .run-step {
     border-top: 1px solid var(--border);
     padding-top: 18px;
+  }
+  .run-step code {
+    white-space: nowrap;
   }
   .run-step .num {
     display: block;
@@ -1244,7 +1247,7 @@ cd K2-Camera-Widget
             </li>
             <li>
               <span class="model-name">K2 Pro</span>
-              <span class="model-note">Shares the WebRTC protocol · <span class="validated">live-validated on firmware&nbsp;1.0.0</span></span>
+              <span class="model-note">Shares the WebRTC protocol<br><span class="validated">live-validated on firmware&nbsp;1.0.0</span></span>
             </li>
             <li>
               <span class="model-name">K2 SE</span>
